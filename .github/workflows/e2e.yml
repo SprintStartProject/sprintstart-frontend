@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/sprintstart-backend
-          ref: ${{ (github.base_ref == 'main' || github.ref_name == 'main') && 'main' || 'dev' }}
+          ref: ${{ github.base_ref || github.ref_name }}
           path: .backend
 
       - uses: actions/setup-node@v4
