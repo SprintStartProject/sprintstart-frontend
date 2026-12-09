@@ -19,11 +19,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Pick the backend branch
+        id: backend
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKEND: ${{ github.repository_owner }}/sprintstart-backend
+          WANTED: ${{ github.base_ref || github.ref_name }}
+        run: |
+          ref=dev
+          if gh api "repos/$BACKEND/git/ref/heads/$WANTED" --silent 2>/dev/null; then
+            ref="$WANTED"
+          fi
+          echo "Testing against $BACKEND@$ref (wanted $WANTED)"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
       - name: Check out sprintstart-backend (its compose file defines the stack)
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/sprintstart-backend
-          ref: ${{ github.base_ref || github.ref_name }}
+          ref: ${{ steps.backend.outputs.ref }}
           path: .backend
 
       - uses: actions/setup-node@v4
