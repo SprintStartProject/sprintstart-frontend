@@ -63,6 +63,9 @@ const BoardPage = lazy(() =>
 const HireSetupPage = lazy(() =>
   import("../pages/HireSetupPage").then((module) => ({ default: module.HireSetupPage })),
 );
+const InterviewPage = lazy(() =>
+  import("../pages/InterviewPage").then((module) => ({ default: module.InterviewPage })),
+);
 const OffboardingPage = lazy(() =>
   import("../pages/OffboardingPage").then((module) => ({ default: module.OffboardingPage })),
 );
@@ -197,6 +200,7 @@ export function AppRouter() {
                 <Route path="/insights/knowledge-gaps/:gapId?" />
               </Route>
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="/interview" element={<InterviewPage />} />
               <Route
                 path="/offboarding"
                 element={

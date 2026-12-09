@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Hand, Inbox, MessageSquareText, Rocket, SkipForward, Users } from "lucide-react";
 import { useQueries } from "@tanstack/react-query";
+import { DashboardLeavingCard } from "../features/leaving/DashboardLeavingCard";
 import { IngestionStatusWidget } from "../features/data-ingestion/components/IngestionStatusWidget";
 import { useAttention } from "../features/onboarding-metrics/hooks/useAttention";
 import { formatDuration } from "../features/onboarding-metrics/format";
@@ -158,6 +159,8 @@ export function PmDashboardPage({
         error={rosterError}
         onOpenMember={openMember}
       />
+
+      <DashboardLeavingCard />
 
       {/* Under the team (whoever needs the manager first comes straight after the figures), the
           three knowledge readouts in a row of their own, so none of them is squeezed. */}

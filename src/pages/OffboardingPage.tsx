@@ -1,57 +1,25 @@
 import { useState } from "react";
-import { History, ListOrdered, MessageCircleQuestion, Ruler, UserMinus, Users } from "lucide-react";
+import { History, Network, UserMinus } from "lucide-react";
 
 import { MainContent } from "../components/layout/MainContent";
 import { PageHeader } from "../components/layout/PageHeader";
-import { EmptyState } from "../components/ui/EmptyState";
 import { SegmentedTabs, type SegmentedTabOption } from "../components/ui/SegmentedTabs";
-import {
-  DepartureForm,
-  IdentitiesPanel,
-  InterviewPanel,
-  MetricsWalkthrough,
-  RiskResults,
-  SaveMapBar,
-  SavedMapsPanel,
-  useProjectMembers,
-  useRiskMap,
-} from "../features/offboarding";
-import { useProjectContext } from "../features/projects";
-import type { RiskQuery } from "../services/offboardingTypes";
+import { HistoryPanel } from "../features/leaving/HistoryPanel";
+import { LeavingPanel } from "../features/leaving/LeavingPanel";
+import { TeamMap } from "../features/leaving/TeamMap";
 
-type View = "ranking" | "interview" | "metrics" | "saved" | "identities";
+type View = "leaving" | "history" | "map";
 
 const VIEWS: SegmentedTabOption<View>[] = [
-  { value: "ranking", label: "Ranking", icon: <ListOrdered className="h-4 w-4" aria-hidden /> },
-  {
-    value: "interview",
-    label: "Interview",
-    icon: <MessageCircleQuestion className="h-4 w-4" aria-hidden />,
-  },
-  { value: "metrics", label: "Metrics", icon: <Ruler className="h-4 w-4" aria-hidden /> },
-  { value: "saved", label: "Saved maps", icon: <History className="h-4 w-4" aria-hidden /> },
-  { value: "identities", label: "Identities", icon: <Users className="h-4 w-4" aria-hidden /> },
+  { value: "leaving", label: "Leaving", icon: <UserMinus className="h-4 w-4" aria-hidden /> },
+  { value: "history", label: "History", icon: <History className="h-4 w-4" aria-hidden /> },
+  { value: "map", label: "Team map", icon: <Network className="h-4 w-4" aria-hidden /> },
 ];
 
-/**
- * What the project loses when people leave: name who is leaving and see which files lose the people
- * who know them, most urgent first. Rankings can be saved and compared, and the names in the history
- * matched to the members of the project.
- *
- * The ranking comes from the project's recorded history. It is about files, never about how well a
- * person works.
- */
+/** Who is leaving and how far their offboarding is, finished departures, and the team map. */
 export function OffboardingPage() {
-  const { selectedProjectId } = useProjectContext();
-  const [view, setView] = useState<View>("ranking");
-  const [query, setQuery] = useState<RiskQuery | null>(null);
-  const { data: map, loading, error } = useRiskMap(selectedProjectId, query);
-  const roster = useProjectMembers(selectedProjectId);
-  const team = {
-    members: roster.data?.members ?? [],
-    loading: roster.loading,
-    failed: roster.error,
-  };
+  const [view, setView] = useState<View>("leaving");
+  const [focusId, setFocusId] = useState("hiro");
 
   return (
     <div className="min-h-screen">
@@ -60,7 +28,7 @@ export function OffboardingPage() {
           <PageHeader
             icon={UserMinus}
             title="Offboarding"
-            subtitle="Which files lose the people who know them when somebody leaves, and which matter most."
+            subtitle="Who is leaving, and what their knowledge touches."
           />
         </div>
       </header>
@@ -73,26 +41,16 @@ export function OffboardingPage() {
           layoutId="offboarding-view-pill"
           ariaLabel="Offboarding views"
         />
-        <div hidden={view !== "ranking"} className="space-y-6">
-          <DepartureForm team={team} busy={loading} onSubmit={setQuery} />
-          {error && (
-            <EmptyState title="The ranking could not be computed" size="sm">
-              The history could not be read. Try again in a moment.
-            </EmptyState>
-          )}
-          {map && query && (
-            <>
-              <SaveMapBar projectId={selectedProjectId} query={query} />
-              <RiskResults map={map} />
-            </>
-          )}
-        </div>
-        <div hidden={view !== "interview"}>
-          <InterviewPanel projectId={selectedProjectId} query={query} />
-        </div>
-        {view === "metrics" && <MetricsWalkthrough map={map} />}
-        {view === "saved" && <SavedMapsPanel projectId={selectedProjectId} />}
-        {view === "identities" && <IdentitiesPanel projectId={selectedProjectId} />}
+        {view === "leaving" && (
+          <LeavingPanel
+            onShowInMap={(id) => {
+              setFocusId(id);
+              setView("map");
+            }}
+          />
+        )}
+        {view === "history" && <HistoryPanel />}
+        {view === "map" && <TeamMap focusId={focusId} onFocus={setFocusId} />}
       </MainContent>
     </div>
   );

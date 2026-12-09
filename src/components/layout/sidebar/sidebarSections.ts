@@ -59,6 +59,11 @@ const navItems: SidebarNavItem[] = [
     path: "/onboarding",
     icon: OnboardingIcon,
   },
+  {
+    label: "My interview",
+    path: "/interview",
+    icon: OffboardingIcon,
+  },
 ];
 
 const projectManagerNavItems: SidebarNavItem[] = [
