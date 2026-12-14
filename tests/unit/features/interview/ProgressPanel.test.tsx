@@ -15,28 +15,32 @@ const answer: InterviewAnswer = {
 };
 
 describe("ProgressPanel", () => {
-  it("shows how many lines were asked about, saved and are still open", () => {
+  it("shows how many of the lines were answered", () => {
     render(<ProgressPanel session={session({ progress: { probes: 12, answered: 3, open: 9 } })} />);
 
-    expect(screen.getByText("Asked about").previousElementSibling).toHaveTextContent("12");
-    expect(screen.getByText("Saved").previousElementSibling).toHaveTextContent("3");
-    expect(screen.getByText("Open").previousElementSibling).toHaveTextContent("9");
+    expect(screen.getByText("3 of 12 lines")).toBeInTheDocument();
+    const bar = screen.getByRole("progressbar", { name: "Lines answered" });
+    expect(bar).toHaveAttribute("aria-valuenow", "3");
+    expect(bar).toHaveAttribute("aria-valuemax", "12");
+    expect(bar.firstElementChild).toHaveStyle({ width: "25%" });
   });
 
-  it("says nothing was saved yet", () => {
+  it("shows an empty bar before any line was handed out", () => {
     render(<ProgressPanel session={session()} />);
 
-    expect(screen.getByText("Nothing yet.")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar").firstElementChild).toHaveStyle({ width: "0%" });
+    expect(screen.getByText("Nothing saved yet.")).toBeInTheDocument();
   });
 
-  it("lists a saved answer with its confidence and a link to the line", () => {
+  it("lists a saved answer with its confidence and a short link to the line", () => {
     render(<ProgressPanel session={session({ answers: [answer] })} />);
 
-    expect(screen.queryByText("Nothing yet.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing saved yet.")).not.toBeInTheDocument();
     expect(screen.getByText("The provider allows seven")).toBeInTheDocument();
     expect(screen.getByText("Think so")).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: "src/Retry.kt:12" });
+    const link = screen.getByRole("link", { name: "Retry.kt:12" });
     expect(link).toHaveAttribute("href", answer.link);
+    expect(link).toHaveAttribute("title", "src/Retry.kt:12");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
@@ -49,7 +53,7 @@ describe("ProgressPanel", () => {
     );
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-    expect(screen.getByText("src/Retry.kt:12")).toBeInTheDocument();
+    expect(screen.getByText("Retry.kt:12")).toHaveAttribute("title", "src/Retry.kt:12");
     expect(screen.getByText("Sure")).toBeInTheDocument();
   });
 

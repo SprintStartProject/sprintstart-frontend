@@ -4,6 +4,12 @@ import { InterviewPage } from "../../../../src/pages/InterviewPage";
 import { interviewService } from "../../../../src/services/interviewService";
 import { mine, session } from "./fixtures";
 
+vi.mock("../../../../src/context/useAuth", () => ({
+  useAuth: () => ({
+    profile: { id: "u1", firstName: "Test", lastName: "User", profileIcon: null },
+  }),
+}));
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("InterviewPage", () => {

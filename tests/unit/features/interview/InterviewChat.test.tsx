@@ -5,6 +5,12 @@ import { InterviewChat } from "../../../../src/features/interview";
 import type { InterviewState } from "../../../../src/features/interview/useInterview";
 import { mine, session } from "./fixtures";
 
+vi.mock("../../../../src/context/useAuth", () => ({
+  useAuth: () => ({
+    profile: { id: "u1", firstName: "Test", lastName: "User", profileIcon: null },
+  }),
+}));
+
 function state(patch: Partial<InterviewState> = {}): InterviewState {
   return {
     mine: mine(),
@@ -84,6 +90,6 @@ describe("InterviewChat", () => {
 
     expect(screen.getByText("Hello")).toBeInTheDocument();
     expect(screen.getByText("Writing now")).toBeInTheDocument();
-    expect(screen.getByText("Saved for your successors")).toBeInTheDocument();
+    expect(screen.getByText("Saved")).toBeInTheDocument();
   });
 });

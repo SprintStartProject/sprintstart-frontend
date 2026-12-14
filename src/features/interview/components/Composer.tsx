@@ -15,7 +15,7 @@ export function Composer({ busy, onSend }: { busy: boolean; onSend: (text: strin
 
   return (
     <form
-      className="flex items-end gap-2 border-t border-app-border p-3"
+      className="sticky bottom-4 flex items-end gap-2 rounded-2xl border border-app-border bg-app-surface p-3 shadow-lg"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -23,7 +23,7 @@ export function Composer({ busy, onSend }: { busy: boolean; onSend: (text: strin
     >
       <Textarea
         aria-label="Your answer"
-        minRows={2}
+        minRows={1}
         maxRows={6}
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -33,7 +33,7 @@ export function Composer({ busy, onSend }: { busy: boolean; onSend: (text: strin
             submit();
           }
         }}
-        placeholder="Write your answer"
+        placeholder="Write your answer. Enter sends, Shift+Enter starts a new line."
       />
       <Button
         type="submit"

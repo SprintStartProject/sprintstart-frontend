@@ -1,21 +1,22 @@
 import { useEffect, useRef } from "react";
-import { BuddyMarkdown } from "../../buddy";
+import { BuddyMarkdown, BuddyMessage, BuddyTypingMessage } from "../../buddy";
 import type { InterviewMessage } from "../../../services/interviewService";
+import { shortenSourceLinks } from "../sourceLinks";
 
-function Bubble({ from, children }: { from: InterviewMessage["role"]; children: string }) {
-  const mine = from === "USER";
+function Turn({
+  from,
+  streaming = false,
+  children,
+}: {
+  from: InterviewMessage["role"];
+  streaming?: boolean;
+  children: string;
+}) {
+  if (from === "USER") return <BuddyMessage speaker="YOU">{children}</BuddyMessage>;
   return (
-    <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-      <div
-        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-          mine
-            ? "bg-app-brand whitespace-pre-wrap text-white"
-            : "border border-app-border bg-app-surface text-app-text"
-        }`}
-      >
-        {mine ? children : <BuddyMarkdown content={children} />}
-      </div>
-    </div>
+    <BuddyMessage speaker="BUDDY" showName isStreaming={streaming}>
+      <BuddyMarkdown content={shortenSourceLinks(children)} />
+    </BuddyMessage>
   );
 }
 
@@ -31,18 +32,22 @@ export function ChatThread({
 }) {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: "end" });
+    end.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
   }, [messages.length, draft, activity]);
 
   return (
-    <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
+    <div className="space-y-5" aria-live="polite">
       {messages.map((m, index) => (
-        <Bubble key={`${index}-${m.createdAt}`} from={m.role}>
+        <Turn key={`${index}-${m.createdAt}`} from={m.role}>
           {m.content}
-        </Bubble>
+        </Turn>
       ))}
-      {draft && <Bubble from="ASSISTANT">{draft}</Bubble>}
-      {activity && <p className="text-xs text-app-text-muted">{activity}…</p>}
+      {draft && (
+        <Turn from="ASSISTANT" streaming>
+          {draft}
+        </Turn>
+      )}
+      {activity && !draft && <BuddyTypingMessage showName label={`${activity}…`} />}
       <div ref={end} />
     </div>
   );

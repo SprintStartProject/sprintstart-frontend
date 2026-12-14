@@ -108,10 +108,7 @@ describe("DeparturesPanel", () => {
     await user.click(await screen.findByRole("button", { name: /Hiro Tanaka/ }));
 
     expect(await screen.findByText("The provider allows seven")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "src/Retry.kt:12" })).toHaveAttribute(
-      "href",
-      answer.link,
-    );
+    expect(screen.getByRole("link", { name: "Retry.kt:12" })).toHaveAttribute("href", answer.link);
     expect(answers).toHaveBeenCalledWith("p1", "d1");
   });
 

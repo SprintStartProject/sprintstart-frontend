@@ -1,4 +1,5 @@
 import { Badge } from "../../../components/ui/Badge";
+import { placeLabel } from "../../interview";
 import { useDepartureAnswers } from "../useDepartures";
 
 const CONFIDENCE = { sure: "Sure", "think-so": "Think so", guess: "Guess" } as const;
@@ -18,11 +19,19 @@ export function DepartureAnswers({ projectId, id }: { projectId: string; id: str
         <li key={a.id} className="rounded-xl border border-app-border p-3 text-sm">
           <p className="flex flex-wrap items-center gap-2 text-xs text-app-text-muted">
             {a.link ? (
-              <a href={a.link} target="_blank" rel="noopener noreferrer" className="underline">
-                {a.probeRef}
+              <a
+                href={a.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={a.probeRef ?? undefined}
+                className="text-app-brand-text underline-offset-2 hover:underline"
+              >
+                {a.probeRef && placeLabel(a.probeRef)}
               </a>
             ) : (
-              <span>{a.probeRef ?? "General"}</span>
+              <span title={a.probeRef ?? undefined}>
+                {a.probeRef ? placeLabel(a.probeRef) : "General"}
+              </span>
             )}
             <Badge size="sm" variant="neutral">
               {CONFIDENCE[a.confidence]}
