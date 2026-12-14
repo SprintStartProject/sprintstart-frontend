@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useQueryFetch } from "../../hooks/useQueryFetch";
-import { departureService, type DepartureStep } from "../../services/departureService";
+import { departureService } from "../../services/departureService";
 import { queryKeys } from "../../services/queryKeys";
 
-/** The project's departures and the ways to change them. */
+/** The project's departures and the way to mark another member as leaving. */
 export function useDepartures(projectId: string) {
   const client = useQueryClient();
   const key = queryKeys.offboarding.departures(projectId);
@@ -17,13 +17,8 @@ export function useDepartures(projectId: string) {
       departureService.mark(projectId, v.memberId, v.lastDay),
     onSuccess: refresh,
   });
-  const update = useMutation({
-    mutationFn: (v: { id: string; step?: DepartureStep; lastDay?: string }) =>
-      departureService.update(projectId, v.id, { step: v.step, lastDay: v.lastDay }),
-    onSuccess: refresh,
-  });
 
-  return { list, mark, update };
+  return { list, mark };
 }
 
 /** What one leaver has confirmed so far; loaded only once a manager opens the departure. */

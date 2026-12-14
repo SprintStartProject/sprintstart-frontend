@@ -40,17 +40,6 @@ export const departureService = {
     });
   },
 
-  update(
-    projectId: string,
-    id: string,
-    change: { lastDay?: string; step?: DepartureStep },
-  ): Promise<Departure> {
-    return apiClient.fetch<Departure>(`${base(projectId)}/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      body: JSON.stringify(change),
-    });
-  },
-
   answers(projectId: string, id: string): Promise<DepartureAnswer[]> {
     return apiClient.fetch<DepartureAnswer[]>(
       `${base(projectId)}/${encodeURIComponent(id)}/answers`,

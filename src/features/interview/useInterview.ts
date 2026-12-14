@@ -12,7 +12,7 @@ const TOOL_LABELS: Record<string, string> = {
 };
 
 function withUserMessage(session: InterviewSession, text: string): InterviewSession {
-  const message = { role: "USER" as const, content: text, createdAt: new Date().toISOString() };
+  const message = { role: "USER" as const, content: text, createdAt: "" };
   return { ...session, messages: [...session.messages, message] };
 }
 

@@ -136,4 +136,85 @@ describe("DeparturesPanel", () => {
 
     expect(await screen.findByText("The answers could not be loaded.")).toBeInTheDocument();
   });
+
+  it("shows the last day and names each step in words", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([
+      { ...hiro, id: "d1", step: "MARKED" },
+      { ...hiro, id: "d2", memberId: "m3", displayName: "B", step: "INTERVIEW_READY" },
+      { ...hiro, id: "d3", memberId: "m4", displayName: "C", step: "COMPLETE" },
+    ]);
+
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+
+    expect(await screen.findByText("Marked as leaving")).toBeInTheDocument();
+    expect(screen.getByText("Interview ready")).toBeInTheDocument();
+    expect(screen.getByText("Complete")).toBeInTheDocument();
+    expect(screen.getAllByText("Last day 2026-12-31")).toHaveLength(3);
+  });
+
+  it("closes an opened departure again", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([hiro]);
+    vi.spyOn(departureService, "answers").mockResolvedValue([answer]);
+    const user = userEvent.setup();
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+    const row = await screen.findByRole("button", { name: /Hiro Tanaka/ });
+    expect(row).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(row);
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    await screen.findByText("The provider allows seven");
+    await user.click(row);
+
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("The provider allows seven")).not.toBeInTheDocument();
+  });
+
+  it("empties the form after marking, and shows no empty state once somebody is leaving", async () => {
+    const list = vi.spyOn(departureService, "list").mockResolvedValueOnce([]);
+    vi.spyOn(departureService, "mark").mockResolvedValue(hiro);
+    const user = userEvent.setup();
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+    await screen.findByText("Nobody is leaving");
+    list.mockResolvedValue([hiro]);
+
+    await user.selectOptions(screen.getByLabelText("Member"), "m2");
+    await user.type(screen.getByLabelText("Last day"), "2027-01-15");
+    await user.click(screen.getByRole("button", { name: "Mark as leaving" }));
+
+    expect(await screen.findByText("Knowledge added")).toBeInTheDocument();
+    expect(screen.queryByText("Nobody is leaving")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Member")).toHaveValue("");
+    expect(screen.getByLabelText("Last day")).toHaveValue("");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("needs both a member and a day before it can mark", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([]);
+    const user = userEvent.setup();
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+    await screen.findByText("Nobody is leaving");
+    const mark = screen.getByRole("button", { name: "Mark as leaving" });
+
+    await user.selectOptions(screen.getByLabelText("Member"), "m2");
+    expect(mark).toBeDisabled();
+    await user.type(screen.getByLabelText("Last day"), "2027-01-15");
+    expect(mark).toBeEnabled();
+  });
+
+  it("says so when the departures could not be loaded, and not that nobody is leaving", async () => {
+    vi.spyOn(departureService, "list").mockRejectedValue(new Error("boom"));
+
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+
+    expect(await screen.findByText("The departures could not be loaded.")).toBeInTheDocument();
+    expect(screen.queryByText("Nobody is leaving")).not.toBeInTheDocument();
+  });
+
+  it("asks for nothing while no project is selected", () => {
+    const list = vi.spyOn(departureService, "list").mockResolvedValue([]);
+
+    render(<DeparturesPanel projectId="" members={MEMBERS} />);
+
+    expect(list).not.toHaveBeenCalled();
+  });
 });

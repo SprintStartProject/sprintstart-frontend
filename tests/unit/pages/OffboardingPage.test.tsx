@@ -188,4 +188,51 @@ describe("OffboardingPage with the members of the project", () => {
     expect(screen.getByRole("button", { name: /plan the interview/i })).toBeVisible();
     expect(screen.queryByText("src/Engine.kt")).not.toBeVisible();
   });
+
+  it("opens the departures of the project and marks a member as leaving", async () => {
+    let marked: unknown = null;
+    server.use(
+      http.get("/api/v1/projects/proj1/offboarding/identities/members", () =>
+        HttpResponse.json({
+          matched: 1,
+          total: 1,
+          members: [
+            {
+              member: "m1",
+              displayName: "Hiro Tanaka",
+              githubLogin: null,
+              matched: true,
+              identities: [],
+              suggestions: [],
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/projects/proj1/offboarding/departures", () => HttpResponse.json([])),
+      http.post("/api/v1/projects/proj1/offboarding/departures", async ({ request }) => {
+        marked = await request.json();
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    render(
+      <MemoryRouter>
+        <OffboardingPage />
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Departures" }));
+    expect(await screen.findByText("Nobody is leaving")).toBeVisible();
+    await user.selectOptions(await screen.findByLabelText("Member"), "m1");
+    await user.type(screen.getByLabelText("Last day"), "2027-01-15");
+    await user.click(screen.getByRole("button", { name: "Mark as leaving" }));
+
+    await waitFor(() => expect(marked).toEqual({ memberId: "m1", lastDay: "2027-01-15" }));
+  });
+
+  it("shows no departures until their tab is opened", () => {
+    renderPage();
+
+    expect(screen.queryByText("Nobody is leaving")).not.toBeInTheDocument();
+  });
 });
