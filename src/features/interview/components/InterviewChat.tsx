@@ -1,14 +1,21 @@
 import { Button } from "../../../components/ui/Button";
+import { useAgentRun } from "../useAgentRun";
+import { useAnswerReview } from "../useAnswerReview";
 import type { InterviewState } from "../useInterview";
 import { ChatThread } from "./ChatThread";
 import { Composer } from "./Composer";
+import { AgentPanel } from "./AgentPanel";
 import { ProgressPanel } from "./ProgressPanel";
+import { ProposedAnswers } from "./ProposedAnswers";
 
 /** The chat with the agent, what it has saved beside it, and the way to end the interview. */
 export function InterviewChat({ state }: { state: InterviewState }) {
-  const { session, draft, activity, busy, error, send, end } = state;
+  const { session, draft, activity, busy, error, send, end, reload } = state;
+  const agent = useAgentRun(session?.id, () => void reload());
+  const review = useAnswerReview(() => void reload());
   if (!session) return null;
   const open = session.status === "OPEN";
+  const proposed = session.answers.filter((a) => a.status === "PROPOSED");
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -28,6 +35,20 @@ export function InterviewChat({ state }: { state: InterviewState }) {
         )}
       </section>
       <aside className="space-y-3 lg:sticky lg:top-6">
+        {open && (
+          <AgentPanel
+            run={agent.run}
+            error={agent.error}
+            onStart={(u, t) => void agent.start(u, t)}
+          />
+        )}
+        <ProposedAnswers
+          answers={proposed}
+          busy={review.busy}
+          error={review.error}
+          onConfirm={(id, text) => void review.confirm(id, text)}
+          onReject={(id) => void review.reject(id)}
+        />
         <ProgressPanel session={session} />
         {open && (
           <Button variant="secondary" className="w-full" onClick={() => void end()} disabled={busy}>

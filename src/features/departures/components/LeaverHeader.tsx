@@ -1,4 +1,10 @@
-import { CalendarClock, CheckCircle2, CircleDashed, MessageCircleQuestion } from "lucide-react";
+import {
+  CalendarClock,
+  CheckCircle2,
+  CircleDashed,
+  Hourglass,
+  MessageCircleQuestion,
+} from "lucide-react";
 import { UserAvatar } from "../../../components/common/UserAvatar";
 import { Badge } from "../../../components/ui/Badge";
 import type { Departure } from "../../../services/departureService";
@@ -26,6 +32,14 @@ function ProgressChip({ stats }: { stats: KnowledgeStats }) {
       <Badge variant="neutral">
         <CircleDashed className="mr-1 h-3.5 w-3.5" aria-hidden />
         Not started
+      </Badge>
+    );
+  }
+  if (stats.proposed > 0 && stats.open === 0 && stats.answered < stats.total) {
+    return (
+      <Badge variant="purple">
+        <Hourglass className="mr-1 h-3.5 w-3.5" aria-hidden />
+        Waiting for the leaver
       </Badge>
     );
   }

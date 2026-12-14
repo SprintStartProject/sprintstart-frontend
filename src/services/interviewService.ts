@@ -7,7 +7,10 @@ export interface InterviewMessage {
   createdAt: string;
 }
 
-/** What the leaver confirmed; `probeRef` is the `path:line` the question was about, if it was about one. */
+/**
+ * An answer of the interview; `probeRef` is the `path:line` the question was about, if it was about one.
+ * What the leaver's agent said is `PROPOSED` until the leaver confirms it.
+ */
 export interface InterviewAnswer {
   id: string;
   probeRef: string | null;
@@ -16,6 +19,19 @@ export interface InterviewAnswer {
   confidence: "sure" | "think-so" | "guess";
   link: string | null;
   recordedAt: string;
+  origin: "LEAVER" | "AGENT";
+  status: "CONFIRMED" | "PROPOSED" | "REJECTED";
+}
+
+/** Whether the interview is putting questions to the leaver's agent, and why the last run stopped early. */
+export interface AgentRun {
+  running: boolean;
+  failure: string | null;
+}
+
+export interface AgentConnection {
+  url: string;
+  token?: string;
 }
 
 /** The lines the agent was handed to ask about, and how many of them are answered. */
@@ -82,6 +98,38 @@ export const interviewService = {
   /** Ends the session; what was recorded stays. */
   endSession(id: string): Promise<InterviewSession> {
     return apiClient.fetch<InterviewSession>(`${sessionPath(id)}/end`, { method: "POST" });
+  },
+
+  /** Lets the interview put its questions to the leaver's own agent, named by its MCP address. */
+  startAgentRun(id: string, connection: AgentConnection): Promise<AgentRun> {
+    return apiClient.fetch<AgentRun>(`${sessionPath(id)}/agent-run`, {
+      method: "POST",
+      body: JSON.stringify(connection),
+    });
+  },
+
+  getAgentRun(id: string): Promise<AgentRun> {
+    return apiClient.fetch<AgentRun>(`${sessionPath(id)}/agent-run`);
+  },
+
+  /** Confirms an answer the agent gave, as it stands or reworded. */
+  confirmAnswer(answerId: string, reworded?: string): Promise<InterviewAnswer> {
+    return apiClient.fetch<InterviewAnswer>(
+      `${BASE}/answers/${encodeURIComponent(answerId)}/confirm`,
+      {
+        method: "POST",
+        body: JSON.stringify(reworded ? { answer: reworded } : {}),
+      },
+    );
+  },
+
+  rejectAnswer(answerId: string): Promise<InterviewAnswer> {
+    return apiClient.fetch<InterviewAnswer>(
+      `${BASE}/answers/${encodeURIComponent(answerId)}/reject`,
+      {
+        method: "POST",
+      },
+    );
   },
 
   /** Sends one message and streams the agent's reply; resolves when the reply is complete. */

@@ -76,4 +76,29 @@ describe("interviewService", () => {
 
     expect(h.onError).toHaveBeenCalledWith("The interview could not continue.");
   });
+
+  it("starts and reads the run of the leaver's agent, and decides on its answers", async () => {
+    const fetch = vi.spyOn(apiClient, "fetch").mockResolvedValue({});
+
+    await interviewService.startAgentRun("a b", { url: "https://agent.example/mcp", token: "t" });
+    await interviewService.getAgentRun("a b");
+    await interviewService.confirmAnswer("x y", "Reworded");
+    await interviewService.confirmAnswer("x y");
+    await interviewService.rejectAnswer("x y");
+
+    const base = "/api/v1/me/interview";
+    expect(fetch.mock.calls).toEqual([
+      [
+        `${base}/sessions/a%20b/agent-run`,
+        { method: "POST", body: JSON.stringify({ url: "https://agent.example/mcp", token: "t" }) },
+      ],
+      [`${base}/sessions/a%20b/agent-run`],
+      [
+        `${base}/answers/x%20y/confirm`,
+        { method: "POST", body: JSON.stringify({ answer: "Reworded" }) },
+      ],
+      [`${base}/answers/x%20y/confirm`, { method: "POST", body: JSON.stringify({}) }],
+      [`${base}/answers/x%20y/reject`, { method: "POST" }],
+    ]);
+  });
 });

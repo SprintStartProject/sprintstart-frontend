@@ -18,6 +18,7 @@ export const sure: KnowledgeLine = {
   confidence: "sure",
   question: "Why 7?",
   answer: "The provider allows seven",
+  state: "CONFIRMED",
 };
 
 export const thinkSo: KnowledgeLine = {
@@ -27,6 +28,7 @@ export const thinkSo: KnowledgeLine = {
   confidence: "think-so",
   question: "Why 640?",
   answer: "The endpoint limit",
+  state: "CONFIRMED",
 };
 
 export const guess: KnowledgeLine = {
@@ -36,6 +38,13 @@ export const guess: KnowledgeLine = {
   answer: "Maybe a timeout",
 };
 
+export const proposed: KnowledgeLine = {
+  ...thinkSo,
+  place: "src/Batch.kt:9",
+  answer: "From my agent's notes",
+  state: "PROPOSED",
+};
+
 export const open: KnowledgeLine = {
   place: "src/Pay.kt:5",
   link: null,
@@ -43,6 +52,7 @@ export const open: KnowledgeLine = {
   confidence: null,
   question: null,
   answer: null,
+  state: "OPEN",
 };
 
 export const beyondCode: KnowledgeLine = {
@@ -52,6 +62,7 @@ export const beyondCode: KnowledgeLine = {
   confidence: "sure",
   question: "Whom do you call when the export fails?",
   answer: "The bank desk",
+  state: "CONFIRMED",
 };
 
 export function member(id: string, name: string): MemberMatch {
