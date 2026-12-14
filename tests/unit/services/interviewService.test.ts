@@ -11,9 +11,9 @@ function handlers() {
 }
 
 async function play(chunks: BuddyStreamChunk[], h = handlers()) {
-  vi.spyOn(stream, "readBuddyStream").mockImplementation(async (_path, _body, onChunk) => {
+  vi.spyOn(stream, "readBuddyStream").mockImplementation((_path, _body, onChunk) => {
     for (const chunk of chunks) if (onChunk(chunk) === "stop") break;
-    return "terminated";
+    return Promise.resolve("terminated");
   });
   await interviewService.sendMessage("s 1", "hi", h);
   return h;

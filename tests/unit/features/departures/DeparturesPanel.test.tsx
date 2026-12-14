@@ -1,0 +1,139 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DeparturesPanel } from "../../../../src/features/departures";
+import {
+  departureService,
+  type Departure,
+  type DepartureAnswer,
+} from "../../../../src/services/departureService";
+import type { MemberMatch } from "../../../../src/services/offboardingTypes";
+
+afterEach(() => vi.restoreAllMocks());
+
+const hiro: Departure = {
+  id: "d1",
+  memberId: "m1",
+  displayName: "Hiro Tanaka",
+  lastDay: "2026-12-31",
+  step: "KNOWLEDGE_ADDED",
+  createdAt: "2026-12-14T09:00:00Z",
+};
+
+const answer: DepartureAnswer = {
+  id: "a1",
+  probeRef: "src/Retry.kt:12",
+  question: "Why 7?",
+  answer: "The provider allows seven",
+  confidence: "sure",
+  link: "https://github.com/acme/pay/blob/abc/src/Retry.kt#L12",
+  recordedAt: "2026-12-14T09:05:00Z",
+};
+
+function member(id: string, name: string): MemberMatch {
+  return {
+    member: id,
+    displayName: name,
+    githubLogin: null,
+    matched: true,
+    identities: [],
+    suggestions: [],
+  };
+}
+
+const MEMBERS = [member("m1", "Hiro Tanaka"), member("m2", "Mara Lindqvist")];
+
+describe("DeparturesPanel", () => {
+  it("says so when nobody is leaving", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([]);
+
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+
+    expect(await screen.findByText("Nobody is leaving")).toBeInTheDocument();
+  });
+
+  it("lists a departure with its step and offers only members who are not leaving yet", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([hiro]);
+
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+
+    expect(await screen.findByText("Knowledge added")).toBeInTheDocument();
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(options).toEqual(["Who is leaving?", "Mara Lindqvist"]);
+  });
+
+  it("marks the chosen member with the chosen day", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([]);
+    const mark = vi.spyOn(departureService, "mark").mockResolvedValue(hiro);
+    const user = userEvent.setup();
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+    await screen.findByText("Nobody is leaving");
+
+    await user.selectOptions(screen.getByLabelText("Member"), "m2");
+    await user.type(screen.getByLabelText("Last day"), "2027-01-15");
+    await user.click(screen.getByRole("button", { name: "Mark as leaving" }));
+
+    await waitFor(() => expect(mark).toHaveBeenCalledWith("p1", "m2", "2027-01-15"));
+  });
+
+  it("cannot mark anybody before a member and a day are chosen", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([]);
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+    await screen.findByText("Nobody is leaving");
+
+    expect(screen.getByRole("button", { name: "Mark as leaving" })).toBeDisabled();
+  });
+
+  it("tells the manager when marking failed", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([]);
+    vi.spyOn(departureService, "mark").mockRejectedValue(new Error("conflict"));
+    const user = userEvent.setup();
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+    await screen.findByText("Nobody is leaving");
+
+    await user.selectOptions(screen.getByLabelText("Member"), "m2");
+    await user.type(screen.getByLabelText("Last day"), "2027-01-15");
+    await user.click(screen.getByRole("button", { name: "Mark as leaving" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not be marked");
+  });
+
+  it("shows what the leaver confirmed, linked to the line, once opened", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([hiro]);
+    const answers = vi.spyOn(departureService, "answers").mockResolvedValue([answer]);
+    const user = userEvent.setup();
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+    expect(answers).not.toHaveBeenCalled();
+
+    await user.click(await screen.findByRole("button", { name: /Hiro Tanaka/ }));
+
+    expect(await screen.findByText("The provider allows seven")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "src/Retry.kt:12" })).toHaveAttribute(
+      "href",
+      answer.link,
+    );
+    expect(answers).toHaveBeenCalledWith("p1", "d1");
+  });
+
+  it("says so when nothing was confirmed yet", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([hiro]);
+    vi.spyOn(departureService, "answers").mockResolvedValue([]);
+    const user = userEvent.setup();
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+
+    await user.click(await screen.findByRole("button", { name: /Hiro Tanaka/ }));
+
+    expect(await screen.findByText("Nothing confirmed yet.")).toBeInTheDocument();
+  });
+
+  it("says so when the answers could not be loaded", async () => {
+    vi.spyOn(departureService, "list").mockResolvedValue([hiro]);
+    vi.spyOn(departureService, "answers").mockRejectedValue(new Error("boom"));
+    const user = userEvent.setup();
+    render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+
+    await user.click(await screen.findByRole("button", { name: /Hiro Tanaka/ }));
+
+    expect(await screen.findByText("The answers could not be loaded.")).toBeInTheDocument();
+  });
+});

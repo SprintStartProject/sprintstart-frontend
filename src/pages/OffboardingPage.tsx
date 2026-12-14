@@ -1,10 +1,19 @@
 import { useState } from "react";
-import { History, ListOrdered, MessageCircleQuestion, Ruler, UserMinus, Users } from "lucide-react";
+import {
+  CalendarClock,
+  History,
+  ListOrdered,
+  MessageCircleQuestion,
+  Ruler,
+  UserMinus,
+  Users,
+} from "lucide-react";
 
 import { MainContent } from "../components/layout/MainContent";
 import { PageHeader } from "../components/layout/PageHeader";
 import { EmptyState } from "../components/ui/EmptyState";
 import { SegmentedTabs, type SegmentedTabOption } from "../components/ui/SegmentedTabs";
+import { DeparturesPanel } from "../features/departures";
 import {
   DepartureForm,
   IdentitiesPanel,
@@ -19,10 +28,15 @@ import {
 import { useProjectContext } from "../features/projects";
 import type { RiskQuery } from "../services/offboardingTypes";
 
-type View = "ranking" | "interview" | "metrics" | "saved" | "identities";
+type View = "ranking" | "departures" | "interview" | "metrics" | "saved" | "identities";
 
 const VIEWS: SegmentedTabOption<View>[] = [
   { value: "ranking", label: "Ranking", icon: <ListOrdered className="h-4 w-4" aria-hidden /> },
+  {
+    value: "departures",
+    label: "Departures",
+    icon: <CalendarClock className="h-4 w-4" aria-hidden />,
+  },
   {
     value: "interview",
     label: "Interview",
@@ -87,6 +101,9 @@ export function OffboardingPage() {
             </>
           )}
         </div>
+        {view === "departures" && (
+          <DeparturesPanel projectId={selectedProjectId} members={team.members} />
+        )}
         <div hidden={view !== "interview"}>
           <InterviewPanel projectId={selectedProjectId} query={query} />
         </div>

@@ -64,11 +64,12 @@ describe("useInterview", () => {
       messages: [{ role: "ASSISTANT", content: "Final", createdAt: "2026-12-14T09:01:00Z" }],
     });
     vi.spyOn(interviewService, "getSession").mockResolvedValue(after);
-    vi.spyOn(interviewService, "sendMessage").mockImplementation(async (_id, _text, handlers) => {
+    vi.spyOn(interviewService, "sendMessage").mockImplementation((_id, _text, handlers) => {
       handlers.onToolUse("check_records");
       handlers.onToken("Let me look");
       handlers.onReset();
       handlers.onToken("Final");
+      return Promise.resolve();
     });
 
     const { result } = renderHook(() => useInterview());
