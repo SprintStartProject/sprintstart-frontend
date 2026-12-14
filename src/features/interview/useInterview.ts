@@ -57,11 +57,15 @@ export function useInterview() {
     [session, busy, setSession, setError],
   );
 
+  const reload = useCallback(async () => {
+    if (session) setSession(await interviewService.getSession(session.id));
+  }, [session, setSession]);
+
   const end = useCallback(async () => {
     if (session) setSession(await interviewService.endSession(session.id));
   }, [session, setSession]);
 
-  return { mine, session, draft, activity, busy, loading, error, send, end };
+  return { mine, session, draft, activity, busy, loading, error, send, end, reload };
 }
 
 export type InterviewState = ReturnType<typeof useInterview>;

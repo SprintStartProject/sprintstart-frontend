@@ -12,6 +12,8 @@ const answer: InterviewAnswer = {
   confidence: "think-so",
   link: "https://github.com/acme/pay/blob/abc/src/Retry.kt#L12",
   recordedAt: "2026-12-14T09:05:00Z",
+  origin: "LEAVER",
+  status: "CONFIRMED",
 };
 
 describe("ProgressPanel", () => {
@@ -68,5 +70,19 @@ describe("ProgressPanel", () => {
 
     expect(screen.getByText("General")).toBeInTheDocument();
     expect(screen.getByText("Guess")).toBeInTheDocument();
+  });
+
+  it("lists only what the leaver confirmed", () => {
+    const proposed: InterviewAnswer = {
+      ...answer,
+      id: "a2",
+      answer: "Maybe from notes",
+      status: "PROPOSED",
+    };
+
+    render(<ProgressPanel session={session({ answers: [answer, proposed] })} />);
+
+    expect(screen.getByText("The provider allows seven")).toBeInTheDocument();
+    expect(screen.queryByText("Maybe from notes")).not.toBeInTheDocument();
   });
 });

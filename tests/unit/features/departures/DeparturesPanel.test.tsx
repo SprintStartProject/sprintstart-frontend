@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeparturesPanel } from "../../../../src/features/departures";
 import { departureService, type KnowledgeLine } from "../../../../src/services/departureService";
-import { beyondCode, guess, hiro, MEMBERS, open, sure, thinkSo } from "./fixtures";
+import { beyondCode, guess, hiro, MEMBERS, open, proposed, sure, thinkSo } from "./fixtures";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -148,6 +148,41 @@ describe("DeparturesPanel: how much is taken", () => {
     renderPanel();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("could not be loaded");
+  });
+});
+
+describe("DeparturesPanel: what the leaver's agent answered", () => {
+  it("does not count a proposed line as answered and says it waits for the leaver", async () => {
+    leaving([sure, proposed, open]);
+
+    renderPanel();
+
+    expect(await screen.findByRole("img", { name: "1 of 3 lines answered" })).toBeInTheDocument();
+    const strip = within(screen.getByRole("list", { name: "Lines" }));
+    expect(strip.getAllByRole("listitem").map((s) => s.getAttribute("aria-label"))).toEqual([
+      "Retry.kt:12, Sure",
+      "Batch.kt:9, Waiting for the leaver",
+      "Pay.kt:5, Open",
+    ]);
+    expect(screen.getByTitle("Waiting for the leaver")).toHaveTextContent("1");
+  });
+
+  it("shows no count for proposed lines when there are none", async () => {
+    leaving([sure, open]);
+
+    renderPanel();
+
+    await screen.findByRole("img", { name: "1 of 2 lines answered" });
+    expect(screen.queryByTitle("Waiting for the leaver")).not.toBeInTheDocument();
+  });
+
+  it("says the leaver is awaited once every open line was answered by their agent", async () => {
+    leaving([sure, proposed]);
+
+    renderPanel();
+
+    expect(await screen.findAllByText("Waiting for the leaver")).not.toHaveLength(0);
+    expect(screen.queryByText("Done")).not.toBeInTheDocument();
   });
 });
 

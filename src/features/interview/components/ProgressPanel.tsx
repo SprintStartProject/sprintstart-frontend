@@ -28,7 +28,8 @@ function Place({ answer }: { answer: InterviewAnswer }) {
 
 /** How far the interview is, and what it has saved so far. */
 export function ProgressPanel({ session }: { session: InterviewSession }) {
-  const { progress, answers } = session;
+  const { progress } = session;
+  const answers = session.answers.filter((a) => a.status === "CONFIRMED");
   const share = progress.probes === 0 ? 0 : Math.round((progress.answered / progress.probes) * 100);
 
   return (

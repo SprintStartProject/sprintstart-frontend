@@ -15,6 +15,9 @@ export interface Departure {
 
 export type Confidence = "sure" | "think-so" | "guess";
 
+/** Whether a line is open, answered by the leaver's agent and not yet confirmed, or confirmed. */
+export type LineState = "OPEN" | "PROPOSED" | "CONFIRMED";
+
 /**
  * One piece of knowledge wanted from a leaver: a line of code, answered or still open, or something
  * they told that is not about a line (no place).
@@ -26,6 +29,7 @@ export interface KnowledgeLine {
   confidence: Confidence | null;
   question: string | null;
   answer: string | null;
+  state: LineState;
 }
 
 export interface DepartureKnowledge {

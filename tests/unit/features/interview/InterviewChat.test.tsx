@@ -22,6 +22,7 @@ function state(patch: Partial<InterviewState> = {}): InterviewState {
     error: null,
     send: vi.fn().mockResolvedValue(undefined),
     end: vi.fn().mockResolvedValue(undefined),
+    reload: vi.fn().mockResolvedValue(undefined),
     ...patch,
   };
 }

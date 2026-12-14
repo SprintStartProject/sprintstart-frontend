@@ -6,7 +6,17 @@ import type { KnowledgeStats } from "../../../../src/features/departures/knowled
 const CIRCUMFERENCE = 2 * Math.PI * 44;
 
 function stats(over: Partial<KnowledgeStats>): KnowledgeStats {
-  return { total: 0, answered: 0, sure: 0, thinkSo: 0, guess: 0, open: 0, beyondCode: 0, ...over };
+  return {
+    total: 0,
+    answered: 0,
+    sure: 0,
+    thinkSo: 0,
+    guess: 0,
+    proposed: 0,
+    open: 0,
+    beyondCode: 0,
+    ...over,
+  };
 }
 
 function arcs() {
