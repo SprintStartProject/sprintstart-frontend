@@ -81,6 +81,7 @@ describe("buildSections", () => {
       "Buddy",
       "Knowledge Base",
       "OnBoarding",
+      "My interview",
     ]);
   });
 
