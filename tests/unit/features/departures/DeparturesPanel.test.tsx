@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeparturesPanel } from "../../../../src/features/departures";
@@ -213,5 +213,76 @@ describe("DeparturesPanel", () => {
     render(<DeparturesPanel projectId="" members={MEMBERS} />);
 
     expect(list).not.toHaveBeenCalled();
+  });
+
+  describe("changing a departure", () => {
+    async function openHiro() {
+      vi.spyOn(departureService, "answers").mockResolvedValue([]);
+      const user = userEvent.setup();
+      render(<DeparturesPanel projectId="p1" members={MEMBERS} />);
+      await user.click(await screen.findByRole("button", { name: /Hiro Tanaka/ }));
+      return user;
+    }
+
+    it("offers every step in words, at the departure's own step", async () => {
+      vi.spyOn(departureService, "list").mockResolvedValue([hiro]);
+      await openHiro();
+
+      const step = screen.getByLabelText("Step of Hiro Tanaka");
+      expect(step).toHaveValue("KNOWLEDGE_ADDED");
+      expect(
+        within(step)
+          .getAllByRole("option")
+          .map((o) => o.textContent),
+      ).toEqual(["Marked as leaving", "Interview ready", "Knowledge added", "Complete"]);
+    });
+
+    it("cannot save before anything is changed", async () => {
+      vi.spyOn(departureService, "list").mockResolvedValue([hiro]);
+      await openHiro();
+
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    });
+
+    it("saves the new step and day, then loads the list again", async () => {
+      const list = vi.spyOn(departureService, "list").mockResolvedValue([hiro]);
+      const update = vi.spyOn(departureService, "update").mockResolvedValue(hiro);
+      const user = await openHiro();
+
+      await user.selectOptions(screen.getByLabelText("Step of Hiro Tanaka"), "COMPLETE");
+      fireEvent.change(screen.getByLabelText("Last day of Hiro Tanaka"), {
+        target: { value: "2027-02-01" },
+      });
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() =>
+        expect(update).toHaveBeenCalledWith("p1", "d1", {
+          lastDay: "2027-02-01",
+          step: "COMPLETE",
+        }),
+      );
+      await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    });
+
+    it("cannot save without a day", async () => {
+      vi.spyOn(departureService, "list").mockResolvedValue([hiro]);
+      await openHiro();
+
+      fireEvent.change(screen.getByLabelText("Last day of Hiro Tanaka"), { target: { value: "" } });
+      await userEvent.selectOptions(screen.getByLabelText("Step of Hiro Tanaka"), "COMPLETE");
+
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    });
+
+    it("tells the manager when saving failed", async () => {
+      vi.spyOn(departureService, "list").mockResolvedValue([hiro]);
+      vi.spyOn(departureService, "update").mockRejectedValue(new Error("boom"));
+      const user = await openHiro();
+
+      await user.selectOptions(screen.getByLabelText("Step of Hiro Tanaka"), "COMPLETE");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("could not be saved");
+    });
   });
 });

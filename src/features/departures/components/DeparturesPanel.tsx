@@ -2,20 +2,21 @@ import { useState } from "react";
 import { ChevronDown, UserMinus } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
 import { EmptyState } from "../../../components/ui/EmptyState";
-import type { Departure, DepartureStep } from "../../../services/departureService";
+import type { Departure } from "../../../services/departureService";
 import type { MemberMatch } from "../../../services/offboardingTypes";
+import { DEPARTURE_STEPS } from "../departureSteps";
 import { useDepartures } from "../useDepartures";
 import { DepartureAnswers } from "./DepartureAnswers";
+import { EditDeparture } from "./EditDeparture";
 import { MarkDeparture } from "./MarkDeparture";
 
-const STEPS: Record<DepartureStep, string> = {
-  MARKED: "Marked as leaving",
-  INTERVIEW_READY: "Interview ready",
-  KNOWLEDGE_ADDED: "Knowledge added",
-  COMPLETE: "Complete",
+type RowProps = {
+  projectId: string;
+  departure: Departure;
+  update: ReturnType<typeof useDepartures>["update"];
 };
 
-function Row({ projectId, departure }: { projectId: string; departure: Departure }) {
+function Row({ projectId, departure, update }: RowProps) {
   const [open, setOpen] = useState(false);
   return (
     <li className="rounded-2xl border border-app-border bg-app-surface p-4">
@@ -30,12 +31,18 @@ function Row({ projectId, departure }: { projectId: string; departure: Departure
           <span className="block text-xs text-app-text-muted">Last day {departure.lastDay}</span>
         </span>
         <span className="flex items-center gap-2">
-          <Badge variant="neutral">{STEPS[departure.step]}</Badge>
+          <Badge variant="neutral">{DEPARTURE_STEPS[departure.step]}</Badge>
           <ChevronDown className={`h-4 w-4 ${open ? "rotate-180" : ""}`} aria-hidden />
         </span>
       </button>
       {open && (
-        <div className="mt-4">
+        <div className="mt-4 space-y-4">
+          <EditDeparture
+            departure={departure}
+            busy={update.isPending}
+            failed={update.isError}
+            onSave={(lastDay, step) => update.mutate({ id: departure.id, lastDay, step })}
+          />
           <DepartureAnswers projectId={projectId} id={departure.id} />
         </div>
       )}
@@ -51,7 +58,7 @@ export function DeparturesPanel({
   projectId: string;
   members: MemberMatch[];
 }) {
-  const { list, mark } = useDepartures(projectId);
+  const { list, mark, update } = useDepartures(projectId);
   const taken = new Set((list.data ?? []).map((d) => d.memberId));
   const candidates = members.filter((m) => !taken.has(m.member));
 
@@ -75,7 +82,7 @@ export function DeparturesPanel({
       )}
       <ul className="space-y-3">
         {(list.data ?? []).map((d) => (
-          <Row key={d.id} projectId={projectId} departure={d} />
+          <Row key={d.id} projectId={projectId} departure={d} update={update} />
         ))}
       </ul>
     </div>

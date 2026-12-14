@@ -40,6 +40,18 @@ export const departureService = {
     });
   },
 
+  /** Moves a departure to another step or another last day; what is left out stays as it is. */
+  update(
+    projectId: string,
+    id: string,
+    change: { lastDay?: string; step?: DepartureStep },
+  ): Promise<Departure> {
+    return apiClient.fetch<Departure>(`${base(projectId)}/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(change),
+    });
+  },
+
   answers(projectId: string, id: string): Promise<DepartureAnswer[]> {
     return apiClient.fetch<DepartureAnswer[]>(
       `${base(projectId)}/${encodeURIComponent(id)}/answers`,
