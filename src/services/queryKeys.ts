@@ -75,8 +75,8 @@ export const queryKeys = {
     comparison: (projectId: string, left: string, right: string) =>
       ["offboarding", "comparison", projectId, left, right] as const,
     departures: (projectId: string) => ["offboarding", "departures", projectId] as const,
-    departureAnswers: (projectId: string, id: string) =>
-      ["offboarding", "departures", projectId, id, "answers"] as const,
+    departureKnowledge: (projectId: string, id: string) =>
+      ["offboarding", "departures", projectId, id, "knowledge"] as const,
   },
   knowledgeGaps: {
     mine: (projectId: string) => ["knowledge-gaps", "mine", projectId] as const,

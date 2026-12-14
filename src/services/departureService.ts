@@ -7,26 +7,36 @@ export interface Departure {
   memberId: string;
   displayName: string;
   lastDay: string;
+  /** Whole days from today to the last day by the server's clock; negative once it has passed. */
+  daysLeft: number;
   step: DepartureStep;
   createdAt: string;
 }
 
-/** What a leaver confirmed in their interview, with the line it is about when there was one. */
-export interface DepartureAnswer {
-  id: string;
-  probeRef: string | null;
-  question: string;
-  answer: string;
-  confidence: "sure" | "think-so" | "guess";
+export type Confidence = "sure" | "think-so" | "guess";
+
+/**
+ * One piece of knowledge wanted from a leaver: a line of code, answered or still open, or something
+ * they told that is not about a line (no place).
+ */
+export interface KnowledgeLine {
+  place: string | null;
   link: string | null;
-  recordedAt: string;
+  excerpt: string | null;
+  confidence: Confidence | null;
+  question: string | null;
+  answer: string | null;
+}
+
+export interface DepartureKnowledge {
+  lines: KnowledgeLine[];
 }
 
 function base(projectId: string): string {
   return `/api/v1/projects/${encodeURIComponent(projectId)}/offboarding/departures`;
 }
 
-/** Who is leaving a project and what they have told us. */
+/** Who is leaving a project and how much of what they know has been taken. */
 export const departureService = {
   list(projectId: string): Promise<Departure[]> {
     return apiClient.fetch<Departure[]>(base(projectId));
@@ -40,21 +50,9 @@ export const departureService = {
     });
   },
 
-  /** Moves a departure to another step or another last day; what is left out stays as it is. */
-  update(
-    projectId: string,
-    id: string,
-    change: { lastDay?: string; step?: DepartureStep },
-  ): Promise<Departure> {
-    return apiClient.fetch<Departure>(`${base(projectId)}/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      body: JSON.stringify(change),
-    });
-  },
-
-  answers(projectId: string, id: string): Promise<DepartureAnswer[]> {
-    return apiClient.fetch<DepartureAnswer[]>(
-      `${base(projectId)}/${encodeURIComponent(id)}/answers`,
+  knowledge(projectId: string, id: string): Promise<DepartureKnowledge> {
+    return apiClient.fetch<DepartureKnowledge>(
+      `${base(projectId)}/${encodeURIComponent(id)}/knowledge`,
     );
   },
 };
