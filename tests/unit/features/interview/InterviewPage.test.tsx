@@ -7,12 +7,19 @@ import { mine, session } from "./fixtures";
 afterEach(() => vi.restoreAllMocks());
 
 describe("InterviewPage", () => {
-  it("shows a loading note first", () => {
-    vi.spyOn(interviewService, "getMine").mockReturnValue(new Promise(() => {}));
+  it("shows a loading note first", async () => {
+    let load: (value: null) => void = () => {};
+    vi.spyOn(interviewService, "getMine").mockReturnValue(
+      new Promise((resolve) => {
+        load = resolve;
+      }),
+    );
 
     render(<InterviewPage />);
 
     expect(screen.getByText("Loading…")).toBeInTheDocument();
+    load(null);
+    expect(await screen.findByText("No interview for you")).toBeInTheDocument();
   });
 
   it("tells somebody who is not leaving that there is no interview", async () => {

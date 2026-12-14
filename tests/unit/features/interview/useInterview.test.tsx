@@ -205,9 +205,13 @@ describe("useInterview", () => {
   it("does not send a second message while one is being answered", async () => {
     vi.spyOn(interviewService, "getMine").mockResolvedValue(mine({ session: session() }));
     vi.spyOn(interviewService, "getSession").mockResolvedValue(session());
-    const send = vi
-      .spyOn(interviewService, "sendMessage")
-      .mockImplementation(() => new Promise<void>(() => {}));
+    let finish: () => void = () => {};
+    const send = vi.spyOn(interviewService, "sendMessage").mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
 
     const { result } = renderHook(() => useInterview());
     await waitFor(() => expect(result.current.session).not.toBeNull());
@@ -220,6 +224,7 @@ describe("useInterview", () => {
     });
 
     expect(send).toHaveBeenCalledTimes(1);
+    act(() => finish());
   });
 
   it("does nothing when asked to end without a session", async () => {
