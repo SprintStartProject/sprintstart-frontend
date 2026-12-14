@@ -16,6 +16,7 @@ export type AppRoute =
   | "/data-ingestion"
   | "/hire-setup"
   | "/offboarding"
+  | "/interview"
   | "/arrival-steps"
   | "/starter-work"
   | "/admin"
@@ -66,6 +67,8 @@ const routePermissions: Record<AppRoute, readonly PermissionGroup[]> = {
   // server-side too -- this only decides who sees the page.
   "/insights/knowledge-requests": [PermissionGroup.PM, PermissionGroup.HR, PermissionGroup.ADMIN],
   "/insights/onboarding": [PermissionGroup.PM, PermissionGroup.HR, PermissionGroup.ADMIN],
+  // The leaver's own interview; the backend answers 404 to anybody not marked as leaving.
+  "/interview": ALL_GROUPS,
   "/settings": ALL_GROUPS,
   "/profile": ALL_GROUPS,
 };
