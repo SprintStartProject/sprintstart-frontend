@@ -47,6 +47,13 @@ export const EDGES: [string, string][] = [
   ["jonas", "finance"], ["pia", "kaufhaus"],
 ];
 
+/** How much knowledge two nodes share, 1 (light) to 3 (heavy); an edge missing here counts as 1. */
+export const EDGE_STRENGTH: Record<string, number> = {
+  "hiro|jonas": 3, "hiro|mara": 3, "hiro|pia": 2, "hiro|bank": 3, "hiro|paynova": 2,
+  "mara|paynova": 2, "mara|lena": 3, "mara|omar": 1, "lena|omar": 2, "jonas|omar": 1,
+  "jonas|finance": 2, "pia|kaufhaus": 3,
+};
+
 export const INITIAL_LEAVING: Leaver[] = [
   { id: "hiro", exit: "2026-12-31", step: 2 },
   { id: "jonas", exit: "2027-02-15", step: 1 },
