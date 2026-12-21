@@ -12,6 +12,8 @@ const answer: InterviewAnswer = {
   confidence: "think-so",
   link: "https://github.com/acme/pay/blob/abc/src/Retry.kt#L12",
   recordedAt: "2026-12-14T09:05:00Z",
+  origin: "LEAVER",
+  status: "CONFIRMED",
 };
 
 describe("ProgressPanel", () => {
@@ -30,6 +32,14 @@ describe("ProgressPanel", () => {
 
     expect(screen.getByRole("progressbar").firstElementChild).toHaveStyle({ width: "0%" });
     expect(screen.getByText("Nothing saved yet.")).toBeInTheDocument();
+    expect(screen.getByText("No lines yet")).toBeInTheDocument();
+    expect(screen.queryByText("0 of 0 lines")).not.toBeInTheDocument();
+  });
+
+  it("says line, not lines, when there is only one", () => {
+    render(<ProgressPanel session={session({ progress: { probes: 1, answered: 1, open: 0 } })} />);
+
+    expect(screen.getByText("1 of 1 line")).toBeInTheDocument();
   });
 
   it("lists a saved answer with its confidence and a short link to the line", () => {
@@ -68,5 +78,19 @@ describe("ProgressPanel", () => {
 
     expect(screen.getByText("General")).toBeInTheDocument();
     expect(screen.getByText("Guess")).toBeInTheDocument();
+  });
+
+  it("lists only what the leaver confirmed", () => {
+    const proposed: InterviewAnswer = {
+      ...answer,
+      id: "a2",
+      answer: "Maybe from notes",
+      status: "PROPOSED",
+    };
+
+    render(<ProgressPanel session={session({ answers: [answer, proposed] })} />);
+
+    expect(screen.getByText("The provider allows seven")).toBeInTheDocument();
+    expect(screen.queryByText("Maybe from notes")).not.toBeInTheDocument();
   });
 });

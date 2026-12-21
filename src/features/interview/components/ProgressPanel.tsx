@@ -26,9 +26,15 @@ function Place({ answer }: { answer: InterviewAnswer }) {
   );
 }
 
+function linesCount({ answered, probes }: InterviewSession["progress"]): string {
+  if (probes === 0) return "No lines yet";
+  return `${answered} of ${probes} ${probes === 1 ? "line" : "lines"}`;
+}
+
 /** How far the interview is, and what it has saved so far. */
 export function ProgressPanel({ session }: { session: InterviewSession }) {
-  const { progress, answers } = session;
+  const { progress } = session;
+  const answers = session.answers.filter((a) => a.status === "CONFIRMED");
   const share = progress.probes === 0 ? 0 : Math.round((progress.answered / progress.probes) * 100);
 
   return (
@@ -36,9 +42,7 @@ export function ProgressPanel({ session }: { session: InterviewSession }) {
       <div>
         <div className="flex items-baseline justify-between">
           <h2 className="text-sm font-semibold text-app-text">Saved</h2>
-          <p className="text-xs text-app-text-muted tabular-nums">
-            {progress.answered} of {progress.probes} lines
-          </p>
+          <p className="text-xs text-app-text-muted tabular-nums">{linesCount(progress)}</p>
         </div>
         <div
           role="progressbar"

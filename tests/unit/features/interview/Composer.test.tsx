@@ -54,4 +54,16 @@ describe("Composer", () => {
 
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
   });
+
+  it("takes no answer while it is paused, and says why", async () => {
+    const onSend = vi.fn();
+    render(<Composer busy={false} paused="Your agent is answering." onSend={onSend} />);
+
+    const box = screen.getByLabelText("Your answer");
+    expect(box).toBeDisabled();
+    expect(box).toHaveAttribute("placeholder", "Your agent is answering.");
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    await userEvent.type(box, "hello{Enter}");
+    expect(onSend).not.toHaveBeenCalled();
+  });
 });

@@ -31,8 +31,12 @@ export function ChatThread({
   activity: string | null;
 }) {
   const end = useRef<HTMLDivElement>(null);
+  const opened = useRef(false);
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
+    // A long conversation is too far for a smooth scroll, which stops short while the page is still laying out.
+    const behavior = opened.current ? "smooth" : "auto";
+    opened.current = true;
+    end.current?.scrollIntoView?.({ block: "end", behavior });
   }, [messages.length, draft, activity]);
 
   return (
@@ -48,7 +52,7 @@ export function ChatThread({
         </Turn>
       )}
       {activity && !draft && <BuddyTypingMessage showName label={`${activity}…`} />}
-      <div ref={end} />
+      <div ref={end} className="scroll-mb-28" />
     </div>
   );
 }

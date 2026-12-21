@@ -3,11 +3,24 @@ import { Send } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import { Textarea } from "../../../components/ui/Textarea";
 
-/** The box the leaver answers in: Enter sends, Shift+Enter breaks the line. */
-export function Composer({ busy, onSend }: { busy: boolean; onSend: (text: string) => void }) {
+/**
+ * The box the leaver answers in: Enter sends, Shift+Enter breaks the line.
+ *
+ * @param paused Why nothing can be written for now, when that is so; the box then takes no text.
+ */
+export function Composer({
+  busy,
+  paused,
+  onSend,
+}: {
+  busy: boolean;
+  paused?: string;
+  onSend: (text: string) => void;
+}) {
   const [text, setText] = useState("");
 
   const submit = () => {
+    if (paused) return;
     const value = text;
     setText("");
     onSend(value);
@@ -33,11 +46,12 @@ export function Composer({ busy, onSend }: { busy: boolean; onSend: (text: strin
             submit();
           }
         }}
-        placeholder="Write your answer. Enter sends, Shift+Enter starts a new line."
+        disabled={Boolean(paused)}
+        placeholder={paused ?? "Write your answer. Enter sends, Shift+Enter starts a new line."}
       />
       <Button
         type="submit"
-        disabled={busy || !text.trim()}
+        disabled={busy || Boolean(paused) || !text.trim()}
         icon={<Send className="h-4 w-4" aria-hidden />}
       >
         Send
