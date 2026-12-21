@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAgentRun } from "../../../../src/features/interview/useAgentRun";
+import { ApiError } from "../../../../src/services/apiClient";
 import { interviewService } from "../../../../src/services/interviewService";
 
 const IDLE = { running: false, failure: null };
@@ -159,5 +160,48 @@ describe("useAgentRun", () => {
     unmount();
 
     expect(signal?.aborted).toBe(true);
+  });
+
+  it("gives up when the server says the run cannot be followed, and says so", async () => {
+    vi.spyOn(interviewService, "startAgentRun").mockResolvedValue(GOING);
+    const follow = vi
+      .spyOn(interviewService, "followAgentRun")
+      .mockRejectedValue(new ApiError(404, "gone"));
+    vi.spyOn(interviewService, "getAgentRun")
+      .mockResolvedValueOnce(IDLE)
+      .mockRejectedValue(new ApiError(404, "gone"));
+    const stopped = vi.fn();
+    const { result } = renderHook(() => useAgentRun("s1", stopped));
+
+    await act(() => result.current.start("https://agent.example/mcp", ""));
+    await act(() => vi.advanceTimersByTimeAsync(60000));
+
+    await waitFor(() => expect(stopped).toHaveBeenCalledOnce());
+    expect(follow).toHaveBeenCalledOnce();
+    expect(result.current.run).toEqual({
+      running: false,
+      failure: "Your agent's run could not be followed.",
+    });
+  });
+
+  it("waits longer after each failed attempt to reach the server", async () => {
+    vi.spyOn(interviewService, "startAgentRun").mockResolvedValue(GOING);
+    const follow = vi
+      .spyOn(interviewService, "followAgentRun")
+      .mockRejectedValue(new Error("down"));
+    vi.spyOn(interviewService, "getAgentRun")
+      .mockResolvedValueOnce(IDLE)
+      .mockRejectedValue(new Error("down"));
+    const { result } = renderHook(() => useAgentRun("s1", vi.fn()));
+    await act(() => result.current.start("https://agent.example/mcp", ""));
+
+    await act(() => vi.advanceTimersByTimeAsync(2100));
+    expect(follow).toHaveBeenCalledTimes(2);
+    await act(() => vi.advanceTimersByTimeAsync(2100));
+    expect(follow).toHaveBeenCalledTimes(2);
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(follow).toHaveBeenCalledTimes(3);
+    await act(() => vi.advanceTimersByTimeAsync(8100));
+    expect(follow).toHaveBeenCalledTimes(4);
   });
 });

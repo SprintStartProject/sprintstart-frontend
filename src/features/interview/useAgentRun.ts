@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError } from "../../services/apiClient";
 import { interviewService, type AgentRun } from "../../services/interviewService";
 
 const RECONNECT_MS = 2000;
+const RECONNECT_MAX_MS = 30000;
+const REFUSED = "Your agent's run could not be followed.";
+
+/** The server said no, and asking again will not change that: a missing session, no right to it. */
+function refused(error: unknown): boolean {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
+}
 
 /**
  * Follows the run's events until the run is over. When the connection drops, it asks once for the state and, while
- * the run still goes, follows again after a short wait.
+ * the run still goes, follows again after a wait that doubles up to half a minute. When the server refuses, it
+ * stops and reports the run as over.
  */
 async function followUntilOver(
   sessionId: string,
@@ -17,19 +26,23 @@ async function followUntilOver(
     over = !next.running;
     apply(next);
   };
+  let wait = RECONNECT_MS;
   while (!over && !signal.aborted) {
     try {
       await interviewService.followAgentRun(sessionId, watch, signal);
-    } catch {
-      // The connection dropped; the state asked for below says whether the run is still worth following.
+      wait = RECONNECT_MS;
+    } catch (error) {
+      if (refused(error)) return watch({ running: false, failure: REFUSED });
     }
     if (over || signal.aborted) return;
     try {
       watch(await interviewService.getAgentRun(sessionId));
-    } catch {
-      // The server could not be reached either; try the connection again after the wait.
+    } catch (error) {
+      if (refused(error)) return watch({ running: false, failure: REFUSED });
     }
-    if (!over) await new Promise((resolve) => setTimeout(resolve, RECONNECT_MS));
+    if (over) return;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    wait = Math.min(wait * 2, RECONNECT_MAX_MS);
   }
 }
 

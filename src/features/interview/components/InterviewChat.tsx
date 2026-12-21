@@ -8,6 +8,9 @@ import { AgentPanel } from "./AgentPanel";
 import { ProgressPanel } from "./ProgressPanel";
 import { ProposedAnswers } from "./ProposedAnswers";
 
+const AGENT_ANSWERING =
+  "Your agent is answering the questions. You can write again when it is done.";
+
 /** The chat with the agent, what it has saved beside it, and the way to end the interview. */
 export function InterviewChat({ state }: { state: InterviewState }) {
   const { session, draft, activity, busy, error, send, end, reload } = state;
@@ -31,7 +34,11 @@ export function InterviewChat({ state }: { state: InterviewState }) {
           </p>
         )}
         {open ? (
-          <Composer busy={busy} onSend={(text) => void send(text)} />
+          <Composer
+            busy={busy}
+            paused={agent.run?.running ? AGENT_ANSWERING : undefined}
+            onSend={(text) => void send(text)}
+          />
         ) : (
           <p className="rounded-2xl border border-app-border bg-app-surface p-4 text-sm text-app-text-muted">
             The interview has ended. Thank you.

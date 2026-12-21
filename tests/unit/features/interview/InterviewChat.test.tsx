@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { InterviewChat } from "../../../../src/features/interview";
 import type { InterviewState } from "../../../../src/features/interview/useInterview";
+import { interviewService } from "../../../../src/services/interviewService";
 import { mine, session } from "./fixtures";
 
 vi.mock("../../../../src/context/useAuth", () => ({
@@ -92,5 +93,17 @@ describe("InterviewChat", () => {
     expect(screen.getByText("Hello")).toBeInTheDocument();
     expect(screen.getByText("Writing now")).toBeInTheDocument();
     expect(screen.getByText("Saved")).toBeInTheDocument();
+  });
+
+  it("takes no answers from the leaver while their agent is answering", async () => {
+    vi.spyOn(interviewService, "getAgentRun").mockResolvedValue({ running: true, failure: null });
+    vi.spyOn(interviewService, "followAgentRun").mockReturnValue(new Promise(() => undefined));
+    render(<InterviewChat state={state()} />);
+
+    await waitFor(() => expect(screen.getByLabelText("Your answer")).toBeDisabled());
+    expect(screen.getByLabelText("Your answer")).toHaveAttribute(
+      "placeholder",
+      "Your agent is answering the questions. You can write again when it is done.",
+    );
   });
 });
