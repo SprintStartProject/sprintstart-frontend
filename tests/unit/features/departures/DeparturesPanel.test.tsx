@@ -102,6 +102,17 @@ describe("DeparturesPanel: how much is taken", () => {
     );
   });
 
+  it("writes out what each count is, so nobody has to hover to learn the colours", async () => {
+    leaving([sure, open]);
+
+    renderPanel();
+
+    await screen.findByRole("img", { name: "1 of 2 lines answered" });
+    for (const label of ["Sure", "Open"]) {
+      expect(screen.getByText(label)).not.toHaveClass("sr-only");
+    }
+  });
+
   it("marks each line of the strip by how sure the leaver was, or open", async () => {
     leaving([sure, thinkSo, open]);
 

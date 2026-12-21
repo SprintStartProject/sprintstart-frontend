@@ -10,7 +10,7 @@ const MARKS: { status: LineStatus; count: (s: KnowledgeStats) => number }[] = [
   { status: "open", count: (s) => s.open },
 ];
 
-/** What each colour counts, as a coloured dot and a number. */
+/** What each colour counts, as a coloured dot, a number and its name. */
 export function KnowledgeLegend({ stats }: { stats: KnowledgeStats }) {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -23,7 +23,7 @@ export function KnowledgeLegend({ stats }: { stats: KnowledgeStats }) {
           >
             <span className={`h-2.5 w-2.5 rounded-full ${STATUS_FILL[status]}`} aria-hidden />
             <span className="font-semibold text-app-text">{count(stats)}</span>
-            <span className="sr-only">{STATUS_LABEL[status]}</span>
+            <span className="text-app-text-muted">{STATUS_LABEL[status]}</span>
           </li>
         ),
       )}
@@ -31,7 +31,7 @@ export function KnowledgeLegend({ stats }: { stats: KnowledgeStats }) {
         <li title="Not in the code" className="flex items-center gap-1.5 text-sm">
           <NotebookPen className="h-3.5 w-3.5 text-app-text-muted" aria-hidden />
           <span className="font-semibold text-app-text">{stats.beyondCode}</span>
-          <span className="sr-only">Not in the code</span>
+          <span className="text-app-text-muted">Not in the code</span>
         </li>
       )}
     </ul>
