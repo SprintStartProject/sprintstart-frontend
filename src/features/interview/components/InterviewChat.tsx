@@ -11,7 +11,11 @@ import { ProposedAnswers } from "./ProposedAnswers";
 /** The chat with the agent, what it has saved beside it, and the way to end the interview. */
 export function InterviewChat({ state }: { state: InterviewState }) {
   const { session, draft, activity, busy, error, send, end, reload } = state;
-  const agent = useAgentRun(session?.id, () => void reload());
+  const agent = useAgentRun(
+    session?.id,
+    () => void reload(),
+    () => void reload(),
+  );
   const review = useAnswerReview(() => void reload());
   if (!session) return null;
   const open = session.status === "OPEN";

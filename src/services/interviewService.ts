@@ -1,5 +1,7 @@
+import keycloak from "../config/keycloak";
 import { ApiError, apiClient } from "./apiClient";
-import { readBuddyStream } from "./buddy/readBuddyStream";
+import { ensureFreshToken, readBuddyStream } from "./buddy/readBuddyStream";
+import { parseSSEStream } from "./sse";
 
 export interface InterviewMessage {
   role: "USER" | "ASSISTANT";
@@ -110,6 +112,29 @@ export const interviewService = {
 
   getAgentRun(id: string): Promise<AgentRun> {
     return apiClient.fetch<AgentRun>(`${sessionPath(id)}/agent-run`);
+  },
+
+  /**
+   * Follows the run of the leaver's agent: hands over its state when called and after every turn, and resolves
+   * when the server ends the stream. Each state only says that something changed; read the session for the words.
+   *
+   * @throws ApiError when the server refuses, and whatever the connection throws when it drops.
+   */
+  async followAgentRun(
+    id: string,
+    onState: (run: AgentRun) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (!(await ensureFreshToken())) throw new ApiError(401, "Sign in again to follow the run.");
+    const res = await fetch(`${sessionPath(id)}/agent-run/events`, {
+      headers: {
+        Accept: "text/event-stream",
+        ...(keycloak.token ? { Authorization: `Bearer ${keycloak.token}` } : {}),
+      },
+      signal,
+    });
+    if (!res.ok || !res.body) throw new ApiError(res.status, "The run could not be followed.");
+    for await (const state of parseSSEStream<AgentRun>(res.body)) onState(state);
   },
 
   /** Confirms an answer the agent gave, as it stands or reworded. */

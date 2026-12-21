@@ -3,7 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAgentRun } from "../../../../src/features/interview/useAgentRun";
 import { interviewService } from "../../../../src/services/interviewService";
 
-beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+const IDLE = { running: false, failure: null };
+const GOING = { running: true, failure: null };
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.spyOn(interviewService, "getAgentRun").mockResolvedValue(IDLE);
+  vi.spyOn(interviewService, "followAgentRun").mockReturnValue(new Promise(() => undefined));
+});
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -41,40 +48,116 @@ describe("useAgentRun", () => {
     await act(() => result.current.start("http://nope", ""));
 
     expect(result.current.error).toBe("That address could not be used.");
-    expect(result.current.run).toBeNull();
+    expect(result.current.run?.running).not.toBe(true);
   });
 
-  it("follows the run and tells once it is over", async () => {
-    vi.spyOn(interviewService, "startAgentRun").mockResolvedValue({ running: true, failure: null });
-    const poll = vi
-      .spyOn(interviewService, "getAgentRun")
-      .mockResolvedValueOnce({ running: true, failure: null })
-      .mockResolvedValue({ running: false, failure: null });
+  it("follows the run through its events and tells once it is over", async () => {
+    vi.spyOn(interviewService, "startAgentRun").mockResolvedValue(GOING);
+    const follow = vi
+      .spyOn(interviewService, "followAgentRun")
+      .mockImplementation((_id, onState) => {
+        onState(GOING);
+        onState(GOING);
+        onState({ running: false, failure: "x" });
+        return Promise.resolve();
+      });
     const stopped = vi.fn();
-    const { result } = renderHook(() => useAgentRun("s1", stopped));
+    const progress = vi.fn();
+    const { result } = renderHook(() => useAgentRun("s1", stopped, progress));
+
     await act(() => result.current.start("https://agent.example/mcp", ""));
 
-    await act(() => vi.advanceTimersByTimeAsync(2100));
-    expect(stopped).not.toHaveBeenCalled();
-    await act(() => vi.advanceTimersByTimeAsync(2100));
-
     await waitFor(() => expect(stopped).toHaveBeenCalledOnce());
-    expect(result.current.run?.running).toBe(false);
-    expect(poll).toHaveBeenCalledTimes(2);
+    expect(progress).toHaveBeenCalledTimes(2);
+    expect(result.current.run).toEqual({ running: false, failure: "x" });
+    expect(follow).toHaveBeenCalledOnce();
   });
 
-  it("stops asking once the run is over", async () => {
-    vi.spyOn(interviewService, "startAgentRun").mockResolvedValue({ running: true, failure: null });
-    const poll = vi
-      .spyOn(interviewService, "getAgentRun")
-      .mockResolvedValue({ running: false, failure: "x" });
+  it("does not poll while it follows the events", async () => {
+    vi.spyOn(interviewService, "startAgentRun").mockResolvedValue(GOING);
+    const read = vi.spyOn(interviewService, "getAgentRun").mockResolvedValue(IDLE);
     const { result } = renderHook(() => useAgentRun("s1", vi.fn()));
     await act(() => result.current.start("https://agent.example/mcp", ""));
 
-    await act(() => vi.advanceTimersByTimeAsync(2100));
-    await act(() => vi.advanceTimersByTimeAsync(10000));
+    await act(() => vi.advanceTimersByTimeAsync(20000));
 
-    expect(poll).toHaveBeenCalledTimes(1);
-    expect(result.current.run?.failure).toBe("x");
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it("picks up a run that is already going when the page opens", async () => {
+    vi.spyOn(interviewService, "getAgentRun").mockResolvedValue(GOING);
+    const follow = vi.spyOn(interviewService, "followAgentRun").mockResolvedValue();
+
+    renderHook(() => useAgentRun("s1", vi.fn()));
+
+    await waitFor(() =>
+      expect(follow).toHaveBeenCalledWith("s1", expect.any(Function), expect.anything()),
+    );
+  });
+
+  it("shows nothing when no run has been started", async () => {
+    const read = vi.spyOn(interviewService, "getAgentRun").mockResolvedValue(IDLE);
+    const follow = vi.spyOn(interviewService, "followAgentRun");
+    const { result } = renderHook(() => useAgentRun("s1", vi.fn()));
+
+    await waitFor(() => expect(read).toHaveBeenCalledOnce());
+
+    expect(result.current.run?.running).toBe(false);
+    expect(follow).not.toHaveBeenCalled();
+  });
+
+  it("looks at the run again when the connection drops, and follows on while it goes", async () => {
+    vi.spyOn(interviewService, "startAgentRun").mockResolvedValue(GOING);
+    const read = vi
+      .spyOn(interviewService, "getAgentRun")
+      .mockResolvedValueOnce(IDLE)
+      .mockResolvedValue(GOING);
+    const follow = vi
+      .spyOn(interviewService, "followAgentRun")
+      .mockRejectedValueOnce(new Error("dropped"))
+      .mockImplementation((_id, onState) => {
+        onState(IDLE);
+        return Promise.resolve();
+      });
+    const stopped = vi.fn();
+    const { result } = renderHook(() => useAgentRun("s1", stopped));
+
+    await act(() => result.current.start("https://agent.example/mcp", ""));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+
+    await waitFor(() => expect(stopped).toHaveBeenCalledOnce());
+    expect(follow).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes a run that ended while the connection was down as over", async () => {
+    vi.spyOn(interviewService, "startAgentRun").mockResolvedValue(GOING);
+    vi.spyOn(interviewService, "getAgentRun")
+      .mockResolvedValueOnce(IDLE)
+      .mockResolvedValue({ running: false, failure: "y" });
+    vi.spyOn(interviewService, "followAgentRun").mockRejectedValue(new Error("dropped"));
+    const stopped = vi.fn();
+    const { result } = renderHook(() => useAgentRun("s1", stopped));
+
+    await act(() => result.current.start("https://agent.example/mcp", ""));
+
+    await waitFor(() => expect(stopped).toHaveBeenCalledOnce());
+    expect(result.current.run?.failure).toBe("y");
+  });
+
+  it("stops following when the page is left", async () => {
+    vi.spyOn(interviewService, "startAgentRun").mockResolvedValue(GOING);
+    let signal: AbortSignal | undefined;
+    vi.spyOn(interviewService, "followAgentRun").mockImplementation((_id, _on, given) => {
+      signal = given;
+      return new Promise(() => undefined);
+    });
+    const { result, unmount } = renderHook(() => useAgentRun("s1", vi.fn()));
+    await act(() => result.current.start("https://agent.example/mcp", ""));
+    await waitFor(() => expect(signal).toBeDefined());
+
+    unmount();
+
+    expect(signal?.aborted).toBe(true);
   });
 });

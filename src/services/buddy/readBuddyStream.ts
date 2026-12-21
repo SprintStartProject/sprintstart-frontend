@@ -29,7 +29,7 @@ function isAbortError(error: unknown): boolean {
 }
 
 /** Refreshes the token when it expires in under 30s; false when that failed and login was started. */
-async function ensureFreshToken(): Promise<boolean> {
+export async function ensureFreshToken(): Promise<boolean> {
   try {
     if (keycloak.authenticated) {
       await keycloak.updateToken(30);
