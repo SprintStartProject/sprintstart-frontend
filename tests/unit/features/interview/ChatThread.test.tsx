@@ -24,6 +24,31 @@ describe("ChatThread", () => {
     expect(screen.getByText("**not markdown**")).toBeInTheDocument();
   });
 
+  it("jumps to the newest turn when opened and stops above the composer that sticks to the bottom", () => {
+    const scroll = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = scroll;
+
+    render(<ChatThread messages={messages} draft="" activity={null} />);
+
+    expect(scroll).toHaveBeenCalledWith({ block: "end", behavior: "auto" });
+    const target = scroll.mock.contexts[0] as HTMLElement;
+    expect(target.className).toContain("scroll-mb-28");
+  });
+
+  it("scrolls smoothly to a turn that arrives while the page is open", () => {
+    const scroll = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = scroll;
+    const { rerender } = render(<ChatThread messages={messages} draft="" activity={null} />);
+
+    const next: InterviewMessage[] = [
+      ...messages,
+      { role: "ASSISTANT", content: "And this one?", createdAt: "2026-12-14T09:02:00Z" },
+    ];
+    rerender(<ChatThread messages={next} draft="" activity={null} />);
+
+    expect(scroll).toHaveBeenLastCalledWith({ block: "end", behavior: "smooth" });
+  });
+
   it("names the agent above its turn, and not the leaver above theirs", () => {
     render(<ChatThread messages={messages} draft="" activity={null} />);
 
