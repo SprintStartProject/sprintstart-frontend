@@ -122,14 +122,14 @@ describe("interviewService", () => {
             { running: false, failure: "x" },
           ),
         );
-      const seen = vi.fn();
+      const seen = vi.fn<(state: AgentRun) => void>();
 
       await interviewService.followAgentRun("s 1", seen);
 
       const [path, init] = fetch.mock.calls[0];
       expect(path).toBe("/api/v1/me/interview/sessions/s%201/agent-run/events");
       expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer tok");
-      expect(seen.mock.calls.map(([state]: [AgentRun]) => state)).toEqual([
+      expect(seen.mock.calls.map(([state]) => state)).toEqual([
         { running: true, failure: null },
         { running: true, failure: null },
         { running: false, failure: "x" },
