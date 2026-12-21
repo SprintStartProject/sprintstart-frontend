@@ -45,7 +45,10 @@ export function InterviewChat({ state }: { state: InterviewState }) {
           </p>
         )}
       </section>
-      <aside className="space-y-3 lg:sticky lg:top-6">
+      <aside
+        aria-label="Your agent and what is saved"
+        className="space-y-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pb-20"
+      >
         {open && (
           <AgentPanel
             run={agent.run}

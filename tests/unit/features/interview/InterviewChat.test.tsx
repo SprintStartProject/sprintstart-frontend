@@ -106,4 +106,12 @@ describe("InterviewChat", () => {
       "Your agent is answering the questions. You can write again when it is done.",
     );
   });
+
+  it("keeps the side column within the screen so its last button stays reachable", () => {
+    render(<InterviewChat state={state()} />);
+
+    const side = screen.getByRole("complementary", { name: "Your agent and what is saved" });
+    expect(side).toHaveClass("lg:max-h-[calc(100vh-3rem)]", "lg:overflow-y-auto");
+    expect(side).toContainElement(screen.getByRole("button", { name: "End the interview" }));
+  });
 });

@@ -32,6 +32,14 @@ describe("ProgressPanel", () => {
 
     expect(screen.getByRole("progressbar").firstElementChild).toHaveStyle({ width: "0%" });
     expect(screen.getByText("Nothing saved yet.")).toBeInTheDocument();
+    expect(screen.getByText("No lines yet")).toBeInTheDocument();
+    expect(screen.queryByText("0 of 0 lines")).not.toBeInTheDocument();
+  });
+
+  it("says line, not lines, when there is only one", () => {
+    render(<ProgressPanel session={session({ progress: { probes: 1, answered: 1, open: 0 } })} />);
+
+    expect(screen.getByText("1 of 1 line")).toBeInTheDocument();
   });
 
   it("lists a saved answer with its confidence and a short link to the line", () => {
