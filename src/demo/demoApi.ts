@@ -1,5 +1,12 @@
 import { demoEnd, demoSession, demoStart } from "./demoInterview";
 import { PROJECT_ID, ME, MANAGED_PROJECTS, PROJECTS, MY_OVERVIEW } from "./demoData";
+import {
+  demoDepartures,
+  demoMarkDeparture,
+  demoRemoveDeparture,
+  demoUpdateDeparture,
+} from "./demoDepartures";
+import { demoContacts, demoTeamMap } from "./demoTeamMap";
 
 type Handler = (match: RegExpMatchArray, body: string | null) => unknown;
 
@@ -16,6 +23,12 @@ const ROUTES: [string, RegExp, Handler][] = [
   ["GET", /^\/api\/v1\/onboarding\/me\/buddy\/sessions$/, () => ({ sessions: [] })],
   ["GET", /^\/api\/v1\/onboarding\/me\/team-overview$/, () => MY_OVERVIEW],
   ["GET", /^\/api\/v1\/projects\/[^/]+\/artifacts$/, () => EMPTY_PAGE],
+  ["GET", /^\/api\/v1\/projects\/[^/]+\/offboarding\/team-map$/, () => demoTeamMap()],
+  ["GET", /^\/api\/v1\/projects\/[^/]+\/offboarding\/contacts$/, () => demoContacts()],
+  ["GET", /^\/api\/v1\/projects\/[^/]+\/offboarding\/departures$/, () => demoDepartures()],
+  ["POST", /^\/api\/v1\/projects\/[^/]+\/offboarding\/departures$/, (_match, body) => demoMarkDeparture(body)],
+  ["PATCH", /^\/api\/v1\/projects\/[^/]+\/offboarding\/departures\/([^/]+)$/, (match, body) => demoUpdateDeparture(match[1] ?? "", body)],
+  ["DELETE", /^\/api\/v1\/projects\/[^/]+\/offboarding\/departures\/([^/]+)$/, (match) => demoRemoveDeparture(match[1] ?? "")],
   ["GET", /^\/api\/v1\/me\/interview$/, () => ({ departureId: "d1", lastDay: "2026-12-31", session: null })],
   ["POST", /^\/api\/v1\/me\/interview\/sessions$/, () => demoStart()],
   ["GET", /^\/api\/v1\/me\/interview\/sessions\/[^/]+$/, () => demoSession()],

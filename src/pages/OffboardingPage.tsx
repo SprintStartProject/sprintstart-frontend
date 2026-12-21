@@ -19,7 +19,7 @@ const VIEWS: SegmentedTabOption<View>[] = [
 /** Who is leaving and how far their offboarding is, finished departures, and the team map. */
 export function OffboardingPage() {
   const [view, setView] = useState<View>("leaving");
-  const [focusId, setFocusId] = useState("hiro");
+  const [focusId, setFocusId] = useState<string | null>(null);
 
   return (
     <div className="min-h-screen">
