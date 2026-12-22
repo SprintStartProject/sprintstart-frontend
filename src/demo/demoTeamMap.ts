@@ -18,7 +18,12 @@ export function demoTeamMap(): TeamMap {
           files: degree(m.id) * 12,
           soleKnowerFiles: degree(m.id) * 2,
           departure: leaving
-            ? { id: leaving.id, lastDay: leaving.lastDay, daysLeft: leaving.daysLeft, step: leaving.step }
+            ? {
+                id: leaving.id,
+                lastDay: leaving.lastDay,
+                daysLeft: leaving.daysLeft,
+                step: leaving.step,
+              }
             : null,
         };
       }),

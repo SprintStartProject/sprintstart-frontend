@@ -1,7 +1,12 @@
 import type { DepartureStep } from "../../services/teamMapTypes";
 
 /** The steps of a departure in the order a manager walks through them. */
-export const STEP_ORDER: readonly DepartureStep[] = ["MARKED", "INTERVIEW_READY", "KNOWLEDGE_ADDED", "COMPLETE"];
+export const STEP_ORDER: readonly DepartureStep[] = [
+  "MARKED",
+  "INTERVIEW_READY",
+  "KNOWLEDGE_ADDED",
+  "COMPLETE",
+];
 
 export const STEP_LABELS: Record<DepartureStep, string> = {
   MARKED: "Marked as leaving",
@@ -11,7 +16,11 @@ export const STEP_LABELS: Record<DepartureStep, string> = {
 };
 
 export function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(date).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 export function formatDaysLeft(days: number): string {

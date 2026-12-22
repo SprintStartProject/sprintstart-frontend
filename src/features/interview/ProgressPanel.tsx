@@ -1,6 +1,6 @@
 import { CheckCircle2 } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
-import { PmCard } from "../pm-area/components/PmCard";
+import { PmCard } from "../pm-area";
 import type { InterviewSession } from "../../services/interviewService";
 
 /** What the interview has recorded so far, beside the chat. */
@@ -31,7 +31,9 @@ export function ProgressPanel({ session }: { session: InterviewSession }) {
                 <p className="flex items-center gap-1.5 text-xs text-app-text-muted">
                   <CheckCircle2 className="h-3.5 w-3.5 text-app-brand-text" aria-hidden />
                   {a.probeRef}
-                  <Badge size="sm" variant="neutral">{a.confidence === "CONFIRMED" ? "Confirmed" : "Stated"}</Badge>
+                  <Badge size="sm" variant="neutral">
+                    {a.confidence === "CONFIRMED" ? "Confirmed" : "Stated"}
+                  </Badge>
                 </p>
                 <p className="mt-1 text-app-text">{a.answer}</p>
               </li>

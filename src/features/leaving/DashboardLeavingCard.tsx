@@ -1,7 +1,7 @@
 import { UserMinus } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
-import { PmCard, PmCardHeader, PmCardLink } from "../pm-area/components/PmCard";
-import { useProjectContext } from "../projects/useProjectContext";
+import { PmCard, PmCardHeader, PmCardLink } from "../pm-area";
+import { useProjectContext } from "../projects";
 import { formatDate, formatDaysLeft, STEP_LABELS, STEP_ORDER } from "./format";
 import { useDepartures } from "./useDepartures";
 
@@ -29,7 +29,10 @@ export function DashboardLeavingCard() {
       ) : (
         <ul className="divide-y divide-app-border">
           {active.map((d) => (
-            <li key={d.id} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+            <li
+              key={d.id}
+              className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
+            >
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-app-text">{d.displayName}</p>
                 <p className="text-xs text-app-text-muted">

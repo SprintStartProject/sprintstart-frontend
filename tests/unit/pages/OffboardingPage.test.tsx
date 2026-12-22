@@ -41,12 +41,23 @@ const map: RiskMap = {
   ],
 };
 
+/** The page opens on the departures; most of these tests are about the ranking tab. */
+const openRanking = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: "Ranking" }));
+
+const noDepartures = [
+  http.get("/api/v1/projects/proj1/offboarding/departures", () => HttpResponse.json([])),
+  http.get("/api/v1/projects/proj1/offboarding/team-map", () =>
+    HttpResponse.json({ asOf: "", nodes: [], edges: [], unlinkedIdentities: 0 }),
+  ),
+];
+
 const noMembers = http.get("/api/v1/projects/proj1/offboarding/identities/members", () =>
   HttpResponse.json({ matched: 0, total: 0, members: [] }),
 );
 
 function renderPage() {
-  server.use(noMembers);
+  server.use(noMembers, ...noDepartures);
   render(
     <MemoryRouter>
       <OffboardingPage />
@@ -56,6 +67,7 @@ function renderPage() {
 }
 
 async function rankFor(user: ReturnType<typeof userEvent.setup>, person: string) {
+  await openRanking(user);
   await user.type(screen.getByLabelText("Who is leaving?"), `${person}{Enter}`);
   await user.click(screen.getByRole("button", { name: "Rank files" }));
 }
@@ -111,10 +123,50 @@ describe("OffboardingPage", () => {
   });
 });
 
+describe("OffboardingPage tabs", () => {
+  it("opens on the departures and switches to history and the team map", async () => {
+    const user = renderPage();
+
+    expect(await screen.findByText("Nobody is leaving")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "History" }));
+    expect(await screen.findByText("No finished offboardings yet")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Team map" }));
+    expect(await screen.findByText("This project has no members yet.")).toBeInTheDocument();
+  });
+
+  it("shows a leaver in the team map", async () => {
+    const departure = {
+      id: "d1",
+      memberId: "u1",
+      displayName: "Ada Lovelace",
+      lastDay: "2027-01-31",
+      daysLeft: 40,
+      step: "MARKED",
+      createdAt: "2026-12-01T00:00:00Z",
+    };
+    const user = renderPage();
+    server.use(
+      http.get("/api/v1/projects/proj1/offboarding/departures", () =>
+        HttpResponse.json([departure]),
+      ),
+      http.get("/api/v1/projects/proj1/offboarding/contacts", () => HttpResponse.json([])),
+    );
+
+    await user.click(await screen.findByRole("button", { name: "About Ada Lovelace" }));
+    await user.click(screen.getByRole("button", { name: "Show in team map" }));
+
+    expect(screen.getByRole("button", { name: "Team map" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+});
+
 describe("OffboardingPage with the members of the project", () => {
   it("ranks the member who was chosen by every name the history knows them by", async () => {
     let leaving: string[] = [];
     server.use(
+      ...noDepartures,
       http.get("/api/v1/projects/proj1/offboarding/identities/members", () =>
         HttpResponse.json({
           matched: 1,
@@ -150,6 +202,7 @@ describe("OffboardingPage with the members of the project", () => {
       </MemoryRouter>,
     );
     const user = userEvent.setup();
+    await openRanking(user);
 
     await user.click(await screen.findByLabelText(/Ada Lovelace/));
     await user.click(screen.getByRole("button", { name: "Rank files" }));
@@ -160,6 +213,7 @@ describe("OffboardingPage with the members of the project", () => {
 
   it("falls back to typing when the members cannot be loaded", async () => {
     server.use(
+      ...noDepartures,
       http.get("/api/v1/projects/proj1/offboarding/identities/members", () =>
         HttpResponse.json({ message: "boom" }, { status: 500 }),
       ),
@@ -169,6 +223,7 @@ describe("OffboardingPage with the members of the project", () => {
         <OffboardingPage />
       </MemoryRouter>,
     );
+    await openRanking(userEvent.setup());
 
     expect(await screen.findByText(/team could not be loaded/)).toBeInTheDocument();
     expect(screen.getByLabelText("Who is leaving?")).toBeInTheDocument();

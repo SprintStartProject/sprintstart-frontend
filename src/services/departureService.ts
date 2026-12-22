@@ -32,20 +32,28 @@ export const departureService = {
   },
 
   async setLastDay(projectId: string, departureId: string, lastDay: string): Promise<Departure> {
-    return await apiClient.fetch<Departure>(`${base(projectId)}/${encodeURIComponent(departureId)}`, {
-      method: "PATCH",
-      body: JSON.stringify({ lastDay }),
-    });
+    return await apiClient.fetch<Departure>(
+      `${base(projectId)}/${encodeURIComponent(departureId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ lastDay }),
+      },
+    );
   },
 
   async remove(projectId: string, departureId: string): Promise<void> {
-    await apiClient.fetch<void>(`${base(projectId)}/${encodeURIComponent(departureId)}`, { method: "DELETE" });
+    await apiClient.fetch<void>(`${base(projectId)}/${encodeURIComponent(departureId)}`, {
+      method: "DELETE",
+    });
   },
 
   async setStep(projectId: string, departureId: string, step: DepartureStep): Promise<Departure> {
-    return await apiClient.fetch<Departure>(`${base(projectId)}/${encodeURIComponent(departureId)}`, {
-      method: "PATCH",
-      body: JSON.stringify({ step }),
-    });
+    return await apiClient.fetch<Departure>(
+      `${base(projectId)}/${encodeURIComponent(departureId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ step }),
+      },
+    );
   },
 };

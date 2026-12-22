@@ -98,27 +98,33 @@ const members = {
   ],
 };
 
-const membersEndpoint = () =>
+const membersEndpoint = () => [
   http.get("/api/v1/projects/proj1/offboarding/identities/members", () =>
     HttpResponse.json(members),
-  );
+  ),
+  http.get("/api/v1/projects/proj1/offboarding/departures", () => HttpResponse.json([])),
+  http.get("/api/v1/projects/proj1/offboarding/team-map", () =>
+    HttpResponse.json({ asOf: "", nodes: [], edges: [], unlinkedIdentities: 0 }),
+  ),
+];
 
 describe("OffboardingPage accessibility", () => {
   it("has no violations before a departure is named", async () => {
-    server.use(membersEndpoint());
+    server.use(...membersEndpoint());
     const { baseElement } = render(
       <MemoryRouter>
         <OffboardingPage />
       </MemoryRouter>,
     );
 
+    await userEvent.setup().click(screen.getByRole("button", { name: "Ranking" }));
     expect(await screen.findByLabelText(/Ada Lovelace/)).toBeInTheDocument();
     expect(await axe(baseElement)).toHaveNoViolations();
   });
 
   it("has no violations with a ranking, a warning and a validation message", async () => {
     server.use(
-      membersEndpoint(),
+      ...membersEndpoint(),
       http.get("/api/v1/projects/proj1/offboarding/risk", () => HttpResponse.json(map)),
     );
     const user = userEvent.setup();
@@ -127,6 +133,7 @@ describe("OffboardingPage accessibility", () => {
         <OffboardingPage />
       </MemoryRouter>,
     );
+    await user.click(screen.getByRole("button", { name: "Ranking" }));
     await user.click(screen.getByRole("button", { name: "Rank files" }));
     expect(screen.getByRole("alert")).toBeInTheDocument();
 
@@ -134,6 +141,18 @@ describe("OffboardingPage accessibility", () => {
     await user.click(screen.getByRole("button", { name: "Rank files" }));
     expect(await screen.findByText("src/Engine.kt")).toBeInTheDocument();
 
+    expect(await axe(baseElement)).toHaveNoViolations();
+  });
+
+  it("has no violations on the departures it opens with", async () => {
+    server.use(...membersEndpoint());
+    const { baseElement } = render(
+      <MemoryRouter>
+        <OffboardingPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Nobody is leaving")).toBeInTheDocument();
     expect(await axe(baseElement)).toHaveNoViolations();
   });
 });

@@ -37,7 +37,12 @@ export function demoUpdateDeparture(id: string, body: string | null): Departure 
   const { step, lastDay } = JSON.parse(body ?? "{}") as { step?: DepartureStep; lastDay?: string };
   departures = departures.map((d) =>
     d.id === id
-      ? { ...d, step: step ?? d.step, lastDay: lastDay ?? d.lastDay, daysLeft: daysUntil(lastDay ?? d.lastDay) }
+      ? {
+          ...d,
+          step: step ?? d.step,
+          lastDay: lastDay ?? d.lastDay,
+          daysLeft: daysUntil(lastDay ?? d.lastDay),
+        }
       : d,
   );
   return departures.find((d) => d.id === id);

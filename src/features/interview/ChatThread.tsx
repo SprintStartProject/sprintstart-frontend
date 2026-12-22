@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { InterviewMessage } from "../../services/interviewService";
 
-function Bubble({ role, children }: { role: InterviewMessage["role"]; children: string }) {
-  const mine = role === "USER";
+function Bubble({ author, children }: { author: InterviewMessage["role"]; children: string }) {
+  const mine = author === "USER";
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <p
@@ -34,11 +34,11 @@ export function ChatThread({
   return (
     <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
       {messages.map((m) => (
-        <Bubble key={m.id} role={m.role}>
+        <Bubble key={m.id} author={m.role}>
           {m.content}
         </Bubble>
       ))}
-      {draft && <Bubble role="ASSISTANT">{draft}</Bubble>}
+      {draft && <Bubble author="ASSISTANT">{draft}</Bubble>}
       {activity && <p className="text-xs text-app-text-muted">{activity}…</p>}
       <div ref={end} />
     </div>

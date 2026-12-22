@@ -48,6 +48,23 @@ function interviewStream(body: string | null): Response {
   return new Response(stream, { headers: { "Content-Type": "text/event-stream" } });
 }
 
+function requestPath(input: RequestInfo | URL): string {
+  if (typeof input === "string") return input;
+  return input instanceof URL ? input.pathname : input.url;
+}
+
+/** The demo's answer to one `/api` call. */
+function answer(url: string, init?: RequestInit): Response {
+  const method = (init?.method ?? "GET").toUpperCase();
+  // The demo's clients send JSON strings only.
+  const body = typeof init?.body === "string" ? init.body : null;
+  if (method === "POST" && MESSAGES.test(url)) return interviewStream(body);
+  const found = demoRoute(method, url, body);
+  if (found !== undefined) return jsonResponse(found);
+  console.warn(`[demo] no test data for ${method} ${url}`);
+  return jsonResponse({ message: "No demo data" }, 404);
+}
+
 /** Replaces sign-in with a fixed project manager and answers `/api` calls from local test data. */
 export function installDemo(): void {
   Object.assign(keycloak as unknown as Stubbed, {
@@ -61,17 +78,7 @@ export function installDemo(): void {
 
   const realFetch = window.fetch.bind(window);
   window.fetch = (input, init) => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
-    if (!isApiCall(url)) return realFetch(input, init);
-    const method = (init?.method ?? "GET").toUpperCase();
-    if (method === "POST" && MESSAGES.test(url)) {
-      return Promise.resolve(interviewStream(typeof init?.body === "string" ? init.body : null));
-    }
-    const found = demoRoute(method, url, init?.body ? String(init.body) : null);
-    if (found === undefined) {
-      console.warn(`[demo] no test data for ${method} ${url}`);
-      return Promise.resolve(jsonResponse({ message: "No demo data" }, 404));
-    }
-    return Promise.resolve(jsonResponse(found));
+    const url = requestPath(input);
+    return isApiCall(url) ? Promise.resolve(answer(url, init)) : realFetch(input, init);
   };
 }

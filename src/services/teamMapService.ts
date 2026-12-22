@@ -22,14 +22,23 @@ export const teamMapService = {
     });
   },
 
-  async updateContact(projectId: string, id: string, input: ExternalContactInput): Promise<ExternalContact> {
-    return await apiClient.fetch<ExternalContact>(`${base(projectId)}/contacts/${encodeURIComponent(id)}`, {
-      method: "PUT",
-      body: JSON.stringify(input),
-    });
+  async updateContact(
+    projectId: string,
+    id: string,
+    input: ExternalContactInput,
+  ): Promise<ExternalContact> {
+    return await apiClient.fetch<ExternalContact>(
+      `${base(projectId)}/contacts/${encodeURIComponent(id)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(input),
+      },
+    );
   },
 
   async deleteContact(projectId: string, id: string): Promise<void> {
-    await apiClient.fetch<void>(`${base(projectId)}/contacts/${encodeURIComponent(id)}`, { method: "DELETE" });
+    await apiClient.fetch<void>(`${base(projectId)}/contacts/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
   },
 };

@@ -1,4 +1,12 @@
-import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationNodeDatum } from "d3-force";
+import {
+  forceCollide,
+  forceLink,
+  forceManyBody,
+  forceSimulation,
+  forceX,
+  forceY,
+  type SimulationNodeDatum,
+} from "d3-force";
 
 export interface LayoutNode {
   id: string;
@@ -33,7 +41,8 @@ function confine(body: Body, { width, height }: Box): void {
   const side = body.r + 24;
   const x = Math.min(Math.max(body.x ?? width / 2, side), width - side);
   let y = Math.min(Math.max(body.y ?? height / 2, body.r + 34), height - body.r - 36);
-  if (x - body.r < LEGEND.width && y + body.r > height - LEGEND.height) y = height - LEGEND.height - body.r;
+  if (x - body.r < LEGEND.width && y + body.r > height - LEGEND.height)
+    y = height - LEGEND.height - body.r;
   body.x = x;
   body.y = y;
 }
